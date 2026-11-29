@@ -14,11 +14,12 @@
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cac66/CV_iconography_model/blob/main/demo.ipynb)
 
 1. 위 배지를 클릭해 `demo.ipynb`를 Colab에서 연다.
-2. 상단 메뉴 **런타임 → 런타임 유형 변경 → T4 GPU**로 바꾼다.
+2. 상단 메뉴 **런타임 → 런타임 유형 변경 → GPU**로 바꾼다(없어도 CPU로 동작하지만 느리다).
 3. 셀을 **위에서부터 순서대로** 실행한다.
-   - 1~3번 셀: 이 저장소를 clone하고(코드 + 학습된 가중치, Git LFS) 라이브러리를 설치하고 경로를 설정한다.
-   - **4번 셀 — 데모**: 파이프라인을 한 번 로드한 뒤, 이미지를 업로드하면 노트북 셀 안에서 바로 탐지된 사물 bbox + 화풍/주제 top-3/사물 설명을 그림으로 보여준다(별도 웹 서버 없음 — 다른 그림을 보고 싶으면 업로드 셀을 다시 실행).
-   - **5번 셀 이후 — 평가 재현**: 평가 데이터셋(`eval_data.zip`, 이 repo의 Release 첨부)을 받아 `src/eval/evaluate.py`로 `md/progress_report.md` §5의 수치를 그대로 재현한다.
+   - 저장소를 clone하고(코드 + 학습된 가중치, Git LFS) 라이브러리를 설치하고 파이프라인을 로드한다.
+   - **마지막 셀**: 이미지를 업로드하면 노트북 셀 안에서 바로 탐지된 사물 bbox + 화풍/주제 top-3/사물 설명을 그림으로 보여준다(별도 웹 서버 없음 — 다른 그림을 보고 싶으면 이 셀을 다시 실행).
+
+평가 지표(mAP 등) 재현은 "평가 재현" 절을 참고한다.
 
 노트북 없이 터미널에서 직접 돌리고 싶으면 "설치 및 실행 (수동)" 절을 참고한다.
 
@@ -87,7 +88,7 @@ python iconography_model/src/pipeline.py --image path/to/example.jpg
 │   ├── iconography_data_preprocessing_plan.md  # 데이터 전처리 계획서
 │   └── progress_report.md                    # 데이터·사전·학습·평가 결과 보고서
 │
-├── demo.ipynb                     # Colab 데모/평가 재현 노트북 (위 배지로 바로 열림)
+├── demo.ipynb                     # Colab 데모 노트북 (위 배지로 바로 열림)
 │
 ├── style_model/                   # 화풍 분류 모델 (ConvNeXt-tiny multistage, frozen)
 │   ├── data/                      # best_model_fp32.pth(Git LFS), meta.json, temperature.json
@@ -156,9 +157,21 @@ python iconography_model/src/pipeline.py --image path/to/example.jpg
 | Subject classifier | mAP, top-1/top-3 정확도 | T2(Iconclass) test, T3(ArtDL) test, E5(SemArt 제목 매칭) |
 | Abstention | STYLE_ONLY precision/recall | E6 |
 
-`demo.ipynb`의 5~7번 셀이 `eval_data.zip`을 받아 환경변수(`CV_ART_DATA_ROOT`, `CV_ART_EMBED_DIR`,
-`CV_ART_OBJ_DIR`)를 맞추고 `evaluate.py`를 실행하는 과정을 그대로 담고 있다. 결과는
-`iconography_model/runs/eval/eval_<시각>.json`에 저장된다.
+이 repo의 **Releases**에서 `eval_data.zip`을 받아 압축을 푼 뒤, 데이터셋별 폴더 안의
+`embeddings/`·`object_scores/`를 공용 폴더로 모으고 환경변수를 맞춰 실행한다:
+
+```bash
+mkdir -p eval_data/_embed_all eval_data/_obj_all
+cp eval_data/*/embeddings/*.npy eval_data/_embed_all/
+cp eval_data/*/object_scores/*.npy eval_data/_obj_all/
+
+export CV_ART_DATA_ROOT="$(pwd)/eval_data"
+export CV_ART_EMBED_DIR="$(pwd)/eval_data/_embed_all"
+export CV_ART_OBJ_DIR="$(pwd)/eval_data/_obj_all"
+python iconography_model/src/eval/evaluate.py
+```
+
+결과는 `iconography_model/runs/eval/eval_<시각>.json`에 저장된다.
 
 범위 밖으로 둔 평가 항목(baseline 비교, ablation, E3 gold 기반 end-to-end 등)은
 `md/progress_report.md` §6에 명시했다.
