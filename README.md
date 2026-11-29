@@ -80,7 +80,6 @@ python iconography_model/src/pipeline.py --image path/to/example.jpg
 ## 프로젝트 구조
 
 ```
-│
 ├── demo.ipynb                     # Colab 데모 노트북 (위 배지로 바로 열림)
 │
 ├── style_model/                   # 화풍 분류 모델 (ConvNeXt-tiny multistage, frozen)

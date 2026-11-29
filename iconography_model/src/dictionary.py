@@ -101,9 +101,7 @@ class ArtInsightDictionary:
         return prompt if isinstance(prompt, str) else None
 
     def general_vocabulary_chunks(self, chunk_size=3):
-        phrases = self.vocab.get("phrases") or self.vocab.get("items") or []
-        if not phrases and "common_generic" in self.vocab:
-            phrases = self.vocab["common_generic"]
+        phrases = self.vocab.get("common_generic_words", []) + self.vocab.get("dict_outside_deart_words", [])
         return [phrases[i:i + chunk_size] for i in range(0, len(phrases), chunk_size)]
 
     # ---- C2d: 보조 객체 -> iconclass 코드 ----

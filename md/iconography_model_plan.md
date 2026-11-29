@@ -19,7 +19,7 @@
         │
         ├─► [Image encoder] SigLIP ViT-B/16 (frozen) ──► image embedding (768-d)
         │
-        └─► style vector (top-1 one-hot × prob 22-d + uncertain flag)
+        └─► style vector (top-1 one-hot × prob 20-d + uncertain flag)
                          │
                          ▼
         [Subject classifier] MLP (multi-label, sigmoid)
@@ -48,8 +48,8 @@
 }
 ```
 
-- **Style 벡터**: `top1.style`의 one-hot(22-d)에 `top1.prob`를 곱한다. 예: High Renaissance 자리만 0.9797이고 나머지는 0이다.
-- **Style 불확실 처리**: `top1.prob`가 **τ_style = 0.35** 미만이면 `"style": "uncertain"`으로 바꾼다. 이때 classifier에는 style 벡터를 0으로, uncertain flag를 1로 넣는다. 22개 class 밖의 화풍(Gothic, 동양화 등)도 이 경로로 처리된다.
+- **Style 벡터**: `top1.style`의 one-hot(20-d)에 `top1.prob`를 곱한다. 예: High Renaissance 자리만 0.9797이고 나머지는 0이다.
+- **Style 불확실 처리**: `top1.prob`가 **τ_style = 0.35** 미만이면 `"style": "uncertain"`으로 바꾼다. 이때 classifier에는 style 벡터를 0으로, uncertain flag를 1로 넣는다. 20개 class 밖의 화풍(Gothic, 동양화 등)도 이 경로로 처리된다.
 
 ## 4. 출력 (웹페이지)
 

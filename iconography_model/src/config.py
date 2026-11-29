@@ -1,6 +1,17 @@
 import os
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. CUDA_VISIBLE_DEVICES로 가린 뒤에는 torch에서 'cuda:0'이 곧 물리 GPU 3이다.
 
+import sys
+
+# 한글 로그 문자열의 em-dash(—) 등이 Windows 콘솔 기본 코드페이지(cp949)에서 UnicodeEncodeError로
+# 죽는 것을 막는다. Jupyter(ipykernel)는 sys.stdout에 reconfigure가 없을 수 있어 hasattr로 가드한다.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
 import torch
 from pathlib import Path
 

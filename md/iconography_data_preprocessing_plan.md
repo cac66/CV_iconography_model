@@ -158,7 +158,7 @@ Claude가 이미지를 하나씩 확인하는 대신, **Iconclass 전문가 코�
 ### E6. Abstention 평가셋
 - WikiArt 288px 보유분 중 **화풍 모델의 val/test split**에서, 도상학 요소가 거의 없는 화풍(Abstract Expressionism, Color Field Painting, Minimalism, Cubism, Pop Art, Fauvism, Pointillism 등)을 골라 총 500장을 뽑는다. 정답은 `STYLE_ONLY`다.
 - 여기에 E3 portrait·landscape 40장(정답 `STYLE_ONLY`)과, E1·E3의 도상학 회화(정답 `STYLE_AND_ICONOGRAPHY`)를 섞는다.
-- 보유 데이터는 23개 class이고 화풍 모델은 22개 class다. 차이가 나는 class는 `class_map.json` 기준으로 맞춘다.
+- 보유 데이터는 23개 class이고 화풍 모델은 20개 class다. 차이가 나는 class는 `class_map.json` 기준으로 맞춘다.
 
 ### 공통: style 입력 미리 계산
 - 화풍 모델(`predict(image)`)을 T2, T3, E 이미지 전체에 돌려, 추론 입력과 같은 **top-1 형식**(`style`, `prob`)으로 manifest에 저장한다.
