@@ -11,7 +11,7 @@
 
 ## 빠른 시작 (Colab)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cac66/2026CVPROJECT_Iconography_model/blob/main/demo.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cac66/CV_iconography_model/blob/main/demo.ipynb)
 
 1. 위 배지를 클릭해 `demo.ipynb`를 Colab에서 연다.
 2. 상단 메뉴 **런타임 → 런타임 유형 변경 → T4 GPU**로 바꾼다.
