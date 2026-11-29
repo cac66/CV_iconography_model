@@ -1,9 +1,7 @@
 # ArtInsight 도상학(Iconography) 모델
 
 그림(이미지) 한 장을 입력하면 **화풍(style)**, **종교적/신화적/역사적 주제(subject)**, **그 주제를 암시하는
-사물**을 찾아내고, 사람이 미리 검증해 둔 사전에서 설명을 그대로 꺼내 보여주는 모델이다. 설계 배경과
-평가 결과는 `md/iconography_model_plan.md`, `md/iconography_data_preprocessing_plan.md`,
-`md/progress_report.md`에 있다.
+사물**을 찾아내고, 사람이 미리 검증해 둔 사전에서 설명을 그대로 꺼내 보여주는 모델이다. 
 
 **실행 환경은 Google Colab(무료 티어, T4 GPU)이다.** 아래 "빠른 시작"대로 하면 추가 설정 없이 그대로 돌아간다.
 
@@ -58,7 +56,6 @@ Top-3:
 
 왼쪽에는 탐지된 사물(halo, lily, angel 등)의 bbox가 원본 이미지 위에 그려진다. 주제 확신도가
 낮으면("모름" 기준 τ_subject=0.65 미만) `No iconographic subject identified`로 솔직하게 답한다
-(§1.4 Abstention). 실제 평가 수치는 `md/progress_report.md` §5 참고.
 
 ---
 
@@ -83,10 +80,6 @@ python iconography_model/src/pipeline.py --image path/to/example.jpg
 ## 프로젝트 구조
 
 ```
-├── md/                                       # 설계 계획서 + 결과 보고서
-│   ├── iconography_model_plan.md             # 모델 설계 계획서
-│   ├── iconography_data_preprocessing_plan.md  # 데이터 전처리 계획서
-│   └── progress_report.md                    # 데이터·사전·학습·평가 결과 보고서
 │
 ├── demo.ipynb                     # Colab 데모 노트북 (위 배지로 바로 열림)
 │
@@ -135,8 +128,8 @@ python iconography_model/src/pipeline.py --image path/to/example.jpg
 ### 이 repo에 포함된 것 / 안 된 것
 - **학습용 원본 이미지(T1/T2/T3의 train·val 전체 풀)는 포함하지 않는다** — 용량(수 GB~수십 GB) 때문. 재학습은 지원하지 않는다.
 - **평가·데모 재현에 필요한 최소 데이터(`eval_data.zip`)는 Release에 올려 둔다**: T1/T2/T3는 **test split만**, E1/E3/E5는 평가 전용이라 전체, E6는 manifest만(이미지는 E1/E3를 참조 — WikiArt 쪽 행은 이미지 없음, 팀이 보유한 WikiArt 원본이 따로 필요).
-- 전처리(리사이즈, 라벨 매칭, 도메인 필터, 중복 제거, split, 화풍 예측 등) 방법은 `md/iconography_data_preprocessing_plan.md`(계획)과 `md/progress_report.md` §2(실제 결과)에 단계별로 정리돼 있다.
-- **Train/Val/Test split**: 대표 subject(또는 negative)를 기준으로 80:20으로 나눈 뒤, 그 20%를 다시 50:50(val/test)으로 나누는 2단계 stratified split (T1은 공식 split이 없어 bbox class 기준으로 근사). 자세한 내용은 `md/progress_report.md` §2.1.
+
+- **Train/Val/Test split**: 대표 subject(또는 negative)를 기준으로 80:20으로 나눈 뒤, 그 20%를 다시 50:50(val/test)으로 나누는 2단계 stratified split (T1은 공식 split이 없어 bbox class 기준으로 근사). 
 
 ### 모델 가중치 (Git LFS)
 - `iconography_model/runs/detector/weights/best.pt` — YOLO11m Detector
@@ -149,7 +142,7 @@ python iconography_model/src/pipeline.py --image path/to/example.jpg
 
 ## 평가 재현
 
-`iconography_model/src/eval/evaluate.py`가 다음을 계산한다 (자세한 수치·해석은 `md/progress_report.md` §5):
+`iconography_model/src/eval/evaluate.py`가 다음을 계산한다:
 
 | 평가 대상 | 지표 | 데이터 |
 |---|---|---|
@@ -173,12 +166,3 @@ python iconography_model/src/eval/evaluate.py
 
 결과는 `iconography_model/runs/eval/eval_<시각>.json`에 저장된다.
 
-범위 밖으로 둔 평가 항목(baseline 비교, ablation, E3 gold 기반 end-to-end 등)은
-`md/progress_report.md` §6에 명시했다.
-
----
-
-## 알려진 한계
-
-사전-Detector 어휘 불일치, E1 수량 부족, E3 gold annotation 미수행 등 — 전체 목록과 각각의 이유는
-`md/progress_report.md` §6("범위와 알려진 한계")에 정리돼 있다.
