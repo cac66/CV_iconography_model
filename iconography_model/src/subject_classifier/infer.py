@@ -1,0 +1,105 @@
+import os
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch보다 먼저 실행해야 한다.
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/
+
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+from PIL import Image
+
+from config import CLASSIFIER_CKPT, DEVICE, TAU_STYLE
+from subject_classifier.embed import SiglipEmbedder
+from subject_classifier.model import SubjectClassifierMLP
+
+
+class SubjectClassifierInfer:
+    def __init__(self, ckpt_path=CLASSIFIER_CKPT, tau_style=TAU_STYLE):
+        # PyTorch 2.6부터 torch.load의 weights_only 기본값이 True로 바뀌어, 텐서가 아닌
+        # 값(subject_ids 리스트, tau_subject 등)이 섞인 우리 체크포인트도 안전 검사에 걸릴 수
+        # 있다 — 우리가 직접 만든 신뢰 가능한 체크포인트라 명시적으로 끈다.
+        ckpt = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
+        self.subject_ids = ckpt["subject_ids"]
+        self.style_classes = ckpt["style_classes"]
+        self.style_index = {s: i for i, s in enumerate(self.style_classes)}
+        self.tau_subject = ckpt["tau_subject"]
+        self.tau_style = tau_style
+
+        self.model = SubjectClassifierMLP(
+            num_style_classes=len(self.style_classes), num_subjects=len(self.subject_ids)
+        ).to(DEVICE)
+        self.model.load_state_dict(ckpt["model"])
+        self.model.eval()
+
+        self.embedder = SiglipEmbedder()
+
+    def _style_vector(self, style_top1, style_prob):
+        onehot = np.zeros(len(self.style_classes), dtype=np.float32)
+        uncertain = 0.0
+        if style_prob is None or style_prob < self.tau_style:
+            uncertain = 1.0
+        elif style_top1 in self.style_index:
+            onehot[self.style_index[style_top1]] = float(style_prob)
+        else:
+            uncertain = 1.0
+        return onehot, uncertain
+
+    @torch.no_grad()
+    def predict(self, image: Image.Image, style_top1, style_prob, object_score_vector):
+        embedding = self.embedder.embed(image)
+        style_onehot, uncertain = self._style_vector(style_top1, style_prob)
+        x = np.concatenate([
+            embedding, style_onehot, [uncertain], np.asarray(object_score_vector, dtype=np.float32)
+        ]).astype(np.float32)
+        logits = self.model(torch.from_numpy(x).unsqueeze(0).to(DEVICE))
+        probs = torch.sigmoid(logits)[0].cpu().numpy()
+
+        order = np.argsort(-probs)
+        top3 = [(self.subject_ids[i], float(probs[i])) for i in order[:3]]
+        abstain = bool(probs[order[0]] < self.tau_subject)
+        return {
+            "abstain": abstain,
+            "top1": {"subject_id": top3[0][0], "score": top3[0][1]},
+            "top3": [{"subject_id": s, "score": sc} for s, sc in top3],
+            "scores": {self.subject_ids[i]: float(probs[i]) for i in range(len(self.subject_ids))},
+        }
+
+
+def demo(image_path: Path, ckpt_path: Path):
+    clf = SubjectClassifierInfer(ckpt_path)
+    image = Image.open(image_path)
+    object_scores = np.zeros(70, dtype=np.float32)  # 데모: detector 미연결 시 0-vector
+    result = clf.predict(image, style_top1="High Renaissance", style_prob=0.9, object_score_vector=object_scores)
+
+    print("abstain:", result["abstain"])
+    print("top3:", result["top3"])
+
+    names = [r["subject_id"] for r in result["top3"]]
+    scores = [r["score"] for r in result["top3"]]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    axes[0].imshow(image); axes[0].axis("off"); axes[0].set_title(image_path.name)
+    axes[1].barh(names[::-1], scores[::-1], color="steelblue")
+    axes[1].set_xlim(0, 1)
+    axes[1].set_title(f"Top-3 subjects (tau_subject={clf.tau_subject:.2f}, abstain={result['abstain']})")
+    fig.tight_layout()
+    out_path = image_path.parent / f"{image_path.stem}_subject_vis.png"
+    fig.savefig(out_path)
+    print("시각화 저장:", out_path)
+    plt.show()
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="Subject classifier로 예시 이미지 추론 + 시각화")
+    ap.add_argument("--image", type=Path, required=True)
+    ap.add_argument("--ckpt", type=Path, default=CLASSIFIER_CKPT)
+    args = ap.parse_args()
+
+    if not args.ckpt.exists():
+        print(f"[안내] 아직 학습된 분류기 체크포인트가 없습니다: {args.ckpt}")
+        print("먼저 train.py로 학습하거나 --ckpt로 다른 체크포인트를 지정하세요.")
+    else:
+        demo(args.image, args.ckpt)

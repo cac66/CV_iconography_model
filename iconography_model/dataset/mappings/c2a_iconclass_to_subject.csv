@@ -1,0 +1,73 @@
+subject_id,iconclass_code,subject_display_name,category,match_type
+virgin_mary,11F,Virgin Mary,Saint,prefix
+madonna_child,11F4,Madonna and Child,Saint,prefix
+peter,11H(PETER),St. Peter,Saint,prefix
+paul,11H(PAUL),St. Paul,Saint,prefix
+john_baptist,11H(JOHN THE BAPTIST),St. John the Baptist,Saint,prefix
+john_evangelist,11H(JOHN),St. John the Evangelist,Saint,prefix
+matthew,11H(MATTHEW),St. Matthew,Saint,prefix
+mark,11H(MARK),St. Mark,Saint,prefix
+luke,11H(LUKE),St. Luke,Saint,prefix
+jerome,11H(JEROME),St. Jerome,Saint,prefix
+francis,11H(FRANCIS),St. Francis of Assisi,Saint,prefix
+dominic,11H(DOMINIC),St. Dominic,Saint,prefix
+antony_padua,11H(ANTONY OF PADUA),St. Antony of Padua,Saint,prefix
+sebastian,11H(SEBASTIAN),St. Sebastian,Saint,prefix
+mary_magdalene,11HH(MARY MAGDALENE),St. Mary Magdalene,Saint,prefix
+catherine,11HH(CATHERINE),St. Catherine of Alexandria,Saint,prefix
+barbara,11HH(BARBARA),St. Barbara,Saint,prefix
+margaret,11HH(MARGARET),St. Margaret of Antioch,Saint,prefix
+agnes,11HH(AGNES),St. Agnes,Saint,prefix
+lucy,11HH(LUCY),St. Lucy,Saint,prefix
+ursula,11HH(URSULA),St. Ursula,Saint,prefix
+george,11H(GEORGE),St. George,Saint,prefix
+michael,11G183,Archangel Michael,Saint,prefix
+antony_abbot,11H(ANTONY ABBOT),St. Antony Abbot,Saint,prefix
+joseph,11H(JOSEPH),St. Joseph,Saint,prefix
+stephen,11H(STEPHEN),St. Stephen,Saint,prefix
+laurence,11H(LAURENCE),St. Laurence,Saint,prefix
+augustine,11H(AUGUSTINE),St. Augustine,Saint,prefix
+andrew,11H(ANDREW),St. Andrew,Saint,prefix
+james_great,11H(JAMES THE GREAT),St. James the Great,Saint,prefix
+christopher,11H(CHRISTOPHER),St. Christopher,Saint,prefix
+nicholas,11H(NICHOLAS),St. Nicholas,Saint,prefix
+roch,11H(ROCH),St. Roch,Saint,prefix
+annunciation,73A5,Annunciation,Biblical / Christian scene,prefix
+nativity,73B13,Nativity,Biblical / Christian scene,prefix
+adoration_child,73B2,Adoration of the Christ child,Biblical / Christian scene,prefix
+adoration_magi,73B57,Adoration of the Magi,Biblical / Christian scene,prefix
+flight_egypt,73B641,Flight into Egypt,Biblical / Christian scene,prefix
+holy_family,73B8,Holy Family,Biblical / Christian scene,prefix
+baptism_christ,73C121,Baptism of Christ,Biblical / Christian scene,prefix
+last_supper,73D24,Last Supper,Biblical / Christian scene,prefix
+crucifixion_scene,73D6,Crucifixion,Biblical / Christian scene,prefix
+descent_cross,73D71,Descent from the Cross,Biblical / Christian scene,prefix
+lamentation,73D72,Lamentation,Biblical / Christian scene,prefix
+man_of_sorrows,73D73,Man of Sorrows,Biblical / Christian scene,prefix
+resurrection,73E1,Resurrection,Biblical / Christian scene,prefix
+assumption,73E77,Assumption of Mary,Biblical / Christian scene,prefix
+coronation_mary,73E79,Coronation of Mary,Biblical / Christian scene,prefix
+last_judgement,11U,Last Judgement,Biblical / Christian scene,prefix
+fall_of_man,71A42,Temptation and Fall,Biblical / Christian scene,prefix
+judith_holofernes,71U4,Judith and Holofernes,Biblical / Christian scene,prefix
+david_goliath,71H145,David with Goliath's head,Biblical / Christian scene,prefix
+michael_dragon,11G31,Archangel Michael fighting the dragon,Biblical / Christian scene,prefix
+vera_icon,11D312,Vera Icon (Veronica's veil),Biblical / Christian scene,prefix
+agnus_dei,11D1311,Agnus Dei,Biblical / Christian scene,prefix
+venus,92C4,Venus,Classical mythology,prefix
+cupid,92D1,Cupid,Classical mythology,prefix
+bacchus,92L1,Bacchus,Classical mythology,prefix
+apollo,92B3,Apollo,Classical mythology,prefix
+diana,92C3,Diana,Classical mythology,prefix
+jupiter,92B1,Jupiter,Classical mythology,prefix
+mercury,92B5,Mercury,Classical mythology,prefix
+leda_swan,92B1222,Leda and the Swan,Classical mythology,prefix
+europa,92B1218,Abduction of Europa,Classical mythology,prefix
+danae,92B1217,Danaë,Classical mythology,prefix
+perseus_andromeda,94P21,Perseus and Andromeda,Classical mythology,prefix
+saturn,91B111,Saturn (Cronus),Classical mythology,prefix
+hercules,94L,Hercules,Classical mythology,prefix
+centaurs,92L7,Centaurs,Classical mythology,prefix
+vanitas,11R6,Vanitas still life,Allegory,prefix
+justice,11M44,Justice,Allegory,prefix
+fame,59B32,Fame,Allegory,prefix

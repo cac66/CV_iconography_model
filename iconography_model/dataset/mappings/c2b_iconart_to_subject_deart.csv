@@ -1,0 +1,11 @@
+iconart_class,subject_id,iconclass_code,deart_class,notes
+Mary,virgin_mary,11F,,Direct subject match.
+Child_Jesus,madonna_child,11F4,,IconArt Child_Jesus boxes approximate the infant Christ cue of madonna_child.
+crucifixion_of_Jesus,crucifixion_scene,73D6,crucifixion,Also maps to DEArt class 'crucifixion' for detector eval.
+Saint_Sebastien,sebastian,11H(SEBASTIAN),,Direct subject match.
+angel,,,angel,No single subject; used for detector-class (DEArt 'angel') evaluation only.
+nudity,,,nude,No single subject; used for detector-class (DEArt 'nude') evaluation only.
+ruins,,,,Not a DEArt class; used as Grounding DINO bbox-eval target (see C2d/E4).
+beard,,,,Dropped: not iconographically decisive on its own.
+capital,,,,"Dropped: architectural detail, not in scope."
+turban,,,,"Dropped: not in scope (costume detail, no subject/DEArt link)."

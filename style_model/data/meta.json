@@ -1,0 +1,63 @@
+{
+ "id_to_style": {
+  "0": "Abstract Expressionism",
+  "1": "Art Nouveau (Modern)",
+  "2": "Baroque",
+  "3": "Cubism",
+  "4": "Early Renaissance",
+  "5": "Expressionism",
+  "6": "Fauvism",
+  "7": "High Renaissance",
+  "8": "Impressionism",
+  "9": "Mannerism (Late Renaissance)",
+  "10": "Minimalism",
+  "11": "Naive Art (Primitivism)",
+  "12": "New/Contemporary Realism",
+  "13": "Northern Renaissance",
+  "14": "Pop Art",
+  "15": "Post-Impressionism",
+  "16": "Realism",
+  "17": "Rococo",
+  "18": "Romanticism",
+  "19": "Symbolism"
+ },
+ "merged_from": {
+  "Abstract Expressionism": [
+   "Abstract Expressionism",
+   "Action Painting",
+   "Color Field Painting"
+  ],
+  "Cubism": [
+   "Analytical Cubism",
+   "Cubism",
+   "Synthetic Cubism"
+  ],
+  "New/Contemporary Realism": [
+   "Contemporary Realism",
+   "New Realism"
+  ],
+  "Post-Impressionism": [
+   "Pointillism",
+   "Post-Impressionism"
+  ]
+ },
+ "input_size": 288,
+ "resize_ratio": 1.0,
+ "tta": {
+  "flip": false
+ },
+ "arch": "multistage",
+ "run": "Run3",
+ "test_metrics": {
+  "final": {
+   "top1": 0.7296,
+   "macro_f1": 0.719,
+   "mean_recall": 0.7308
+  },
+  "reference": {
+   "top1": 0.7058,
+   "macro_f1": 0.6976,
+   "mean_recall": 0.7091
+  }
+ }
+}

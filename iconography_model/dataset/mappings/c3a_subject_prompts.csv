@@ -1,0 +1,73 @@
+subject_id,iconclass_code,subject_display_name,n_prompts,grounding_dino_prompt,source_cues
+virgin_mary,11F,Virgin Mary,4,blue mantle . crescent moon . crown of twelve stars . rosary,blue mantle ; crescent moon ; crown of twelve stars ; rosary
+madonna_child,11F4,Madonna and Child,2,infant christ . throne,infant Christ ; throne
+peter,11H(PETER),St. Peter,2,upturned cross . short curly grey beard,upturned cross ; short curly grey beard
+paul,11H(PAUL),St. Paul,2,balding head . long dark beard,balding head ; long dark beard
+john_baptist,11H(JOHN THE BAPTIST),St. John the Baptist,4,camel-hair garment . reed cross . baptismal cup . ecce agnus dei banderole,camel-hair garment ; reed cross ; baptismal cup ; 'Ecce Agnus Dei' banderole
+john_evangelist,11H(JOHN),St. John the Evangelist,2,chalice with a snake . cauldron,chalice with a snake ; cauldron
+matthew,11H(MATTHEW),St. Matthew,3,pen and inkhorn . purse . axe or halberd,pen and inkhorn ; purse ; axe or halberd
+mark,11H(MARK),St. Mark,1,wings on the lion,wings on the lion
+luke,11H(LUKE),St. Luke,2,wings on the ox . painting the virgin,wings on the ox ; painting the Virgin
+jerome,11H(JEROME),St. Jerome,3,cardinals red hat and robe . hourglass . stone,cardinal's red hat and robe ; hourglass ; stone
+francis,11H(FRANCIS),St. Francis of Assisi,2,stigmata . brown habit with knotted cord,stigmata ; brown habit with knotted cord
+dominic,11H(DOMINIC),St. Dominic,3,black-and-white habit . star on forehead . dog with flaming torch,black-and-white habit ; star on forehead ; dog with flaming torch
+antony_padua,11H(ANTONY OF PADUA),St. Antony of Padua,2,infant christ on a book . flaming heart,infant Christ on a book ; flaming heart
+sebastian,11H(SEBASTIAN),St. Sebastian,2,bow . bound to a column or tree,bow ; bound to a column or tree
+mary_magdalene,11HH(MARY MAGDALENE),St. Mary Magdalene,3,jar of ointment . long loose hair . mirror,jar of ointment ; long loose hair ; mirror
+catherine,11HH(CATHERINE),St. Catherine of Alexandria,2,spiked wheel . ring,spiked wheel ; ring
+barbara,11HH(BARBARA),St. Barbara,2,tower . peacock feather,tower ; peacock feather
+margaret,11HH(MARGARET),St. Margaret of Antioch,2,cross . pearls,cross ; pearls
+agnes,11HH(AGNES),St. Agnes,1,ring,ring
+lucy,11HH(LUCY),St. Lucy,2,eyes on a dish . lamp,eyes on a dish ; lamp
+ursula,11HH(URSULA),St. Ursula,2,ermine cloak . many female companions,ermine cloak ; many female companions
+george,11H(GEORGE),St. George,1,red cross on white,red cross on white
+michael,11G183,Archangel Michael,2,armor . scales,armor ; scales
+antony_abbot,11H(ANTONY ABBOT),St. Antony Abbot,4,t-shaped staff . pig . bell . flames,T-shaped staff ; pig ; bell ; flames
+joseph,11H(JOSEPH),St. Joseph,2,flowering rod . carpenters tools,flowering rod ; carpenter's tools
+stephen,11H(STEPHEN),St. Stephen,3,stones . censer . dalmatic,stones ; censer ; dalmatic
+laurence,11H(LAURENCE),St. Laurence,2,gridiron . dalmatic,gridiron ; dalmatic
+augustine,11H(AUGUSTINE),St. Augustine,2,flaming or pierced heart . child with a spoon,flaming or pierced heart ; child with a spoon
+andrew,11H(ANDREW),St. Andrew,2,x-shaped cross . fishing net,X-shaped cross ; fishing net
+james_great,11H(JAMES THE GREAT),St. James the Great,3,pilgrims hat . scallop shell . staff,pilgrim's hat ; scallop shell ; staff
+christopher,11H(CHRISTOPHER),St. Christopher,3,infant christ on the shoulder . river . palm-tree staff,infant Christ on the shoulder ; river ; palm-tree staff
+nicholas,11H(NICHOLAS),St. Nicholas,2,three golden balls . three children in a tub,three golden balls ; three children in a tub
+roch,11H(ROCH),St. Roch,2,plague sore on the thigh . pilgrims staff and shell,plague sore on the thigh ; pilgrim's staff and shell
+annunciation,73A5,Annunciation,2,kneeling or reading mary . ray of light,kneeling or reading Mary ; ray of light
+nativity,73B13,Nativity,2,manger . star,manger ; star
+adoration_child,73B2,Adoration of the Christ child,1,kneeling figures around the infant,kneeling figures around the infant
+adoration_magi,73B57,Adoration of the Magi,2,three kings with gifts . star,three kings with gifts ; star
+flight_egypt,73B641,Flight into Egypt,2,joseph leading . landscape journey,Joseph leading ; landscape journey
+holy_family,73B8,Holy Family,0,,
+baptism_christ,73C121,Baptism of Christ,1,river,river
+last_supper,73D24,Last Supper,3,long table . thirteen figures . bread,long table ; thirteen figures ; bread
+crucifixion_scene,73D6,Crucifixion,2,mourners . inri plaque,mourners ; INRI plaque
+descent_cross,73D71,Descent from the Cross,1,ladders,ladders
+lamentation,73D72,Lamentation,1,mourners around the body,mourners around the body
+man_of_sorrows,73D73,Man of Sorrows,3,wounds . tomb . instruments of the passion,wounds ; tomb ; instruments of the Passion
+resurrection,73E1,Resurrection,2,open tomb . sleeping soldiers,open tomb ; sleeping soldiers
+assumption,73E77,Assumption of Mary,2,clouds . empty tomb,clouds ; empty tomb
+coronation_mary,73E79,Coronation of Mary,1,heavenly setting,heavenly setting
+last_judgement,11U,Last Judgement,2,rising dead . heaven and hell,rising dead ; heaven and hell
+fall_of_man,71A42,Temptation and Fall,0,,
+judith_holofernes,71U4,Judith and Holofernes,1,maidservant with a sack,maidservant with a sack
+david_goliath,71H145,David with Goliath's head,1,sling,sling
+michael_dragon,11G31,Archangel Michael fighting the dragon,1,armor,armor
+vera_icon,11D312,Vera Icon (Veronica's veil),1,face of christ on cloth,face of Christ on cloth
+agnus_dei,11D1311,Agnus Dei,0,,
+venus,92C4,Venus,3,scallop shell . roses . cupid,scallop shell ; roses ; Cupid
+cupid,92D1,Cupid,3,bow . quiver . blindfold,bow ; quiver ; blindfold
+bacchus,92L1,Bacchus,4,grapes . vine wreath . thyrsus . wine cup,grapes ; vine wreath ; thyrsus ; wine cup
+apollo,92B3,Apollo,3,lyre . laurel wreath . sun rays,lyre ; laurel wreath ; sun rays
+diana,92C3,Diana,2,crescent moon on the head . bow,crescent moon on the head ; bow
+jupiter,92B1,Jupiter,1,thunderbolt,thunderbolt
+mercury,92B5,Mercury,3,winged hat . caduceus . winged sandals,winged hat ; caduceus ; winged sandals
+leda_swan,92B1222,Leda and the Swan,0,,
+europa,92B1218,Abduction of Europa,1,sea,sea
+danae,92B1217,Danaë,2,shower of gold . bed,shower of gold ; bed
+perseus_andromeda,94P21,Perseus and Andromeda,2,chained woman . sea monster,chained woman ; sea monster
+saturn,91B111,Saturn (Cronus),3,scythe . devoured child . old man,scythe ; devoured child ; old man
+hercules,94L,Hercules,2,club . lion skin,club ; lion skin
+centaurs,92L7,Centaurs,0,,
+vanitas,11R6,Vanitas still life,4,hourglass . candle . soap bubbles . wilting flowers,hourglass ; candle ; soap bubbles ; wilting flowers
+justice,11M44,Justice,2,scales . blindfold,scales ; blindfold
+fame,59B32,Fame,2,wings . laurel wreath,wings ; laurel wreath

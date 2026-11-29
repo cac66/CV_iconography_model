@@ -1,0 +1,25 @@
+# C4 — Iconography_Dictionary × IICONGRAPH cross-check
+
+**Result:** 58 일치 (Match) / 0 불일치 (Conflict) / 33 없음 (Not found), over all 91 `Iconography_Dictionary` rows.
+
+## Method
+
+IICONGRAPH's own git repo (`github.com/br0ast/iicongraph`) ships only a DCAT catalogue — `data/kg.ttl` is an empty placeholder, and the actual knowledge graph (`iicongraphglobal.ttl` / `iicongraphwikidata.ttl`) is a 1.3–1.7 GB Zenodo data dump too large to fetch here. Rather than skip the check, I went to its primary symbolic-meaning source instead: **HyperReal**, the general cultural-symbolism KG that IICONGRAPH explicitly uses to generate its "potential symbolic interpretation" statements (per `data/README.md`: *"an apple in HyperReal is the symbol of the original sin... these interpretations are creator-agnostic and just potential"*). HyperReal's full graph (`github.com/br0ast/simulationontology`, `KG/kg.ttl`, 24 MB, ~501k triples) was cloned and parsed with `rdflib`.
+
+For each `Iconography_Dictionary` row:
+1. Looked up its `Object key` / display name as a `sim:Simulacrum` (or, where that failed, `sim:RealityCounterpart`) label in HyperReal.
+2. Pulled every `sim:isSimulacrumOf` / `sim:isRealityCounterpartOf` statement attached to that entity — each is a human-readable sentence like *"Simulation of the Holy Spirit in a Christian context as dove"*.
+3. Ranked those statements by keyword overlap with our `Possible meaning / context` text, then **manually read and judged** the top candidates for every row — the automated score was used only to shortlist candidates, never to assign the final verdict. Two systematic false positives caught during manual review: (a) the Simulacrum's own name trivially appears in both texts (e.g. "boat" scoring against five unrelated "boat-*" statements just because our text says "Peter's **boat**"); (b) the word "Attribute" appearing literally in a few of our own meaning texts (e.g. "**Attribute** of Jerome") spuriously matches every `AttributeSimulation`-typed statement. Both were caught and corrected by hand (see `lion`, `boat`, `book` rows).
+4. A handful of rows (`god_the_father`, `judith`, `head`, `crucifixion`, `orange`) were initially missed because the first pass only queried `sim:Simulacrum`-typed nodes; a second pass also checked `sim:RealityCounterpart`-typed nodes and recovered real matches for `god_the_father` (the `globeUnderfoot`/`triangularNimbus` attributes) and `judith`/`head` (the severed-head motif is modeled under `kb:judith`, not `kb:head`).
+
+## Reading the verdicts
+
+- **일치 (Match)**: HyperReal records a statement for this object consistent with our meaning. `iicongraph_evidence` cites the exact statement URI and its label — follow the URI to `kg.ttl` (or `https://w3id.org/simulation/data/<id>`, which 303-redirects to the raw file) to verify. A few matches are conceptual rather than lexical and are flagged as such in `notes` (e.g. `scales` matches via the Egyptian deities Maat/Thoth, who personify judgment, not via shared words).
+- **불일치 (Conflict)**: none found. HyperReal is additive (many traditions, many meanings per object) rather than normative, so an object having *other*, unrelated meanings recorded alongside ours was treated as "없음", not "불일치" — a true conflict would need HyperReal to explicitly state the *opposite* of our claim, which never occurred.
+- **없음 (Not found)**: either the object label isn't in HyperReal at all (`classical_column`, `farm_tool`, `worker`, `train`, `newspaper`, `melting_clock`, `geometric_shape`, `nude`, `mitre`, `camauro`, `zucchetto`, `stole`, `monk`, `apple`, `holy_shroud`, …), or it is, but none of its recorded meanings substantiate our specific claim (e.g. `book` has a general "attribute of learned saints" meaning but nothing about the vanitas/finitude-of-learning reading our row makes; `donkey`/`cow` have only unrelated classical-mythology meanings, not the Nativity reading).
+
+## Known limitations
+
+- Coverage ceiling: the modern/period-specific rows (Impressionism, Cubism, Symbolism, Surrealism, Realism — `parasol`, `theater`, `guitar`, `bottle`, `newspaper`, `solitary_figure`, `fantastical_creature`, etc.) are, by our own dictionary's design, deliberately *not* fixed symbols ("do not assign a fixed symbolic meaning" / `STYLE_ONLY`-leaning). HyperReal, being a general cross-cultural symbolism KG, unsurprisingly has no entries for most of these, or only unrelated ancient/heraldic readings — this is expected and not a weakness of our dictionary.
+- IICONGRAPH's own ArCo- and Wikidata-specific re-engineered statements (the 27 MB `iicongraph-arco.ttl` and the 1.3–1.7 GB global/Wikidata dumps) were **not** queried directly, only HyperReal, which IICONGRAPH itself draws on for this exact kind of generic symbol-meaning alignment. A future pass with more time/bandwidth could additionally pull `iicongraph-arco.ttl` (small enough to fetch) for artwork-specific Italian-heritage corroboration.
+- This is a best-effort, cited cross-check, not a linguistics-grade semantic comparison — every "일치" row's `iicongraph_evidence` column is a literal citation so a human reviewer can re-check the call in seconds.
