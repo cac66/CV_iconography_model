@@ -62,8 +62,8 @@ Top-3:
 ## 설치 및 실행 (수동 — demo.ipynb 없이 돌릴 경우)
 
 ```bash
-git clone https://github.com/cac66/2026CVPROJECT_Iconography_model.git
-cd 2026CVPROJECT_Iconography_model
+git clone https://github.com/cac66/CV_iconography_model.git
+cd CV_iconography_model
 git lfs install && git lfs pull
 pip install -r requirements.txt
 
