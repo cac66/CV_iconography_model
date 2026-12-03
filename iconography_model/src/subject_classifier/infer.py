@@ -12,13 +12,13 @@ import numpy as np
 import torch
 from PIL import Image
 
-from config import CLASSIFIER_CKPT, DEVICE, TAU_STYLE
+from config import CLASSIFIER_CKPT, DEVICE, TAU_STYLE, TAU_SUBJECT_OVERRIDE
 from subject_classifier.embed import SiglipEmbedder
 from subject_classifier.model import SubjectClassifierMLP
 
 
 class SubjectClassifierInfer:
-    def __init__(self, ckpt_path=CLASSIFIER_CKPT, tau_style=TAU_STYLE):
+    def __init__(self, ckpt_path=CLASSIFIER_CKPT, tau_style=TAU_STYLE, tau_subject_override=TAU_SUBJECT_OVERRIDE):
         # PyTorch 2.6부터 torch.load의 weights_only 기본값이 True로 바뀌어, 텐서가 아닌
         # 값(subject_ids 리스트, tau_subject 등)이 섞인 우리 체크포인트도 안전 검사에 걸릴 수
         # 있다 — 우리가 직접 만든 신뢰 가능한 체크포인트라 명시적으로 끈다.
@@ -26,7 +26,10 @@ class SubjectClassifierInfer:
         self.subject_ids = ckpt["subject_ids"]
         self.style_classes = ckpt["style_classes"]
         self.style_index = {s: i for i, s in enumerate(self.style_classes)}
-        self.tau_subject = ckpt["tau_subject"]
+        # tau_subject_override(config.TAU_SUBJECT_OVERRIDE)가 지정돼 있으면 체크포인트에 저장된
+        # 값 대신 이걸 쓴다 — tune_tau_subject.py로 재탐색한 abstain 결정 최적값을 재학습 없이
+        # 적용하기 위한 것.
+        self.tau_subject = ckpt["tau_subject"] if tau_subject_override is None else tau_subject_override
         self.tau_style = tau_style
 
         self.model = SubjectClassifierMLP(

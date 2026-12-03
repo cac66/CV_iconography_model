@@ -15,7 +15,7 @@ from PIL import Image
 
 from config import (
     DEART_CLASSES_JSON, DETECTOR_WEIGHTS, CLASSIFIER_CKPT,
-    AUX_PROMPT_CHUNK_SIZE, FALLBACK_TOP_K, TAU_STYLE,
+    AUX_PROMPT_CHUNK_SIZE, FALLBACK_TOP_K, TAU_STYLE, NON_ICONOGRAPHIC_STYLES,
 )
 from dictionary import get_dictionary
 from detector.infer_yolo import YoloDetector, draw_boxes
@@ -92,6 +92,16 @@ class IconographyPipeline:
         style = self.style_model.predict_top1(image)
         style_label = style["style"] if style["prob"] >= TAU_STYLE else "uncertain"
 
+        # 입체파/추상화 계열은 종교·신화 도상학적 주제가 있을 수 없으므로, Detector/Grounding
+        # DINO/Subject classifier/사전 조회를 전부 생략하고 Style(+주제 없음)만 돌려준다.
+        if style_label in NON_ICONOGRAPHIC_STYLES:
+            return {
+                "caption_mode": "STYLE_ONLY",
+                "style": {"label": style_label, "prob": style["prob"]},
+                "subject": None,
+                "objects": [],
+            }
+
         yolo_boxes = self.detector.detect(image) if self.detector else []
         object_score_vector = (
             self.detector.class_score_vector(yolo_boxes, self.deart_classes)
@@ -111,21 +121,23 @@ class IconographyPipeline:
                 predicted_subject_code = self.dictionary.subject_code_for_id(predicted_subject_id)
                 caption_mode = "STYLE_AND_ICONOGRAPHY"
 
-        aux_boxes = self._maybe_run_aux_detector(image, predicted_subject_id, yolo_boxes)
-        displayed = self._select_displayed_objects(yolo_boxes, aux_boxes, predicted_subject_code)
-
-        # plan §4 설명 행 선택 규칙으로 각 표시 객체에 사전 설명을 붙인다
+        # 주제를 찾지 못한 경우(abstain) — 풍경화/초상화/정물화 등 애초에 도상학적 단서를
+        # 해석할 대상이 없으므로, 객체 탐지/사전 조회 없이 Style(+주제 없음)만 보여준다.
         object_entries = []
-        for i, b in enumerate(displayed, start=1):
-            entry = {"index": i, "name": b["class"], "score": b["score"], "bbox": b["bbox"]}
-            row = self.dictionary.lookup_object(b["class"], predicted_subject_code, style_label)
-            if row is not None:
-                entry["meaning"] = row.get("Possible meaning / context")
-                entry["caution"] = row.get("Conditions & cautions")
-            object_entries.append(entry)
-
         subject_desc = None
-        if predicted_subject_code:
+        if caption_mode == "STYLE_AND_ICONOGRAPHY":
+            aux_boxes = self._maybe_run_aux_detector(image, predicted_subject_id, yolo_boxes)
+            displayed = self._select_displayed_objects(yolo_boxes, aux_boxes, predicted_subject_code)
+
+            # plan §4 설명 행 선택 규칙으로 각 표시 객체에 사전 설명을 붙인다
+            for i, b in enumerate(displayed, start=1):
+                entry = {"index": i, "name": b["class"], "score": b["score"], "bbox": b["bbox"]}
+                row = self.dictionary.lookup_object(b["class"], predicted_subject_code, style_label)
+                if row is not None:
+                    entry["meaning"] = row.get("Possible meaning / context")
+                    entry["caution"] = row.get("Conditions & cautions")
+                object_entries.append(entry)
+
             subject_row = self.dictionary.lookup_subject(predicted_subject_code)
             if subject_row is not None:
                 subject_desc = subject_row.get("Description")

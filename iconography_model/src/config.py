@@ -46,7 +46,16 @@ SIGLIP_MODEL_NAME = "google/siglip-base-patch16-224"
 SIGLIP_EMBED_DIM = 768
 
 TAU_STYLE = 0.35          # top1.prob < TAU_STYLE 이면 style을 'uncertain'으로 바꾼다 (plan §3)
-TAU_SUBJECT_DEFAULT = 0.5  # subject_classifier/train.py가 validation F1 최대값으로 다시 찾는다 (plan §6.2)
+
+# 체크포인트(best_classifier.pt)에 저장된 tau_subject(0.65)는 train.py가 72-subject multi-label
+# macro-F1을 최대화하도록 고른 값이라, 실제 abstain 여부 판단(E6_abstention: precision 0.376 /
+# recall 0.911)에는 최적이 아니었다 — "주제 있음"을 지나치게 자주 놓치는(과잉 abstain) 쪽으로
+# 치우쳐 있었다. src/eval/tune_tau_subject.py로 T2_iconclass val(진짜 negative를 포함하는 유일한
+# 학습 데이터)에서 abstain 결정 자체의 precision/recall/F1을 직접 sweep한 결과, tau=0.45가
+# abstain-F1(precision 0.869/recall 0.754)과 참고용 multilabel macro-F1(0.258) 양쪽에서 모두
+# 최댓값이었다. 체크포인트 파일은 그대로 두고(재학습 없음) 추론 시점에만 이 값으로 덮어쓴다.
+# None으로 두면 체크포인트에 저장된 원래 tau_subject를 그대로 쓴다.
+TAU_SUBJECT_OVERRIDE = 0.45
 
 YOLO_SCORE_THRESHOLD = 0.25     # YOLO 탐지 결과 없음으로 보는 기준 (plan §6.1 ②)
 AUX_BOX_THRESHOLD = 0.35        # Grounding DINO box score threshold (plan §6.1)
@@ -56,3 +65,9 @@ STRONG_SYMBOL_CATEGORIES = {"Strong symbol candidate", "Subject identifier"}  # 
 FALLBACK_TOP_K = 5              # 객체 목록이 비었을 때 보여줄 탐지 객체 수 (plan §4 규칙 5)
 
 NEGATIVE_ICONCLASS_PREFIXES = ("25H", "61B", "41E")  # 풍경/초상/정물 (plan §4.T2)
+
+# 이 화풍으로 분류되면 애초에 종교/신화 도상학적 주제가 있을 수 없다고 보고,
+# Detector/Grounding DINO/Subject classifier/사전 조회를 전부 생략하고 Style(+주제 없음)만 반환한다.
+# "Abstract Expressionism"은 style_model/data/meta.json의 merged_from에 따라
+# Action Painting/Color Field Painting까지 포함하는 포괄적 추상화 클래스다.
+NON_ICONOGRAPHIC_STYLES = {"Cubism", "Abstract Expressionism"}
