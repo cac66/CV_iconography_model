@@ -6,27 +6,13 @@ directly from a dictionary that has been manually verified in advance.
 
 ---
 
-## Runtime environment
-
-- Python 3.10 or later
-- GPU recommended (also works on CPU, just slower). The inference models (SigLIP base, YOLO11m,
-  ConvNeXt-tiny style model, a small MLP classifier) are all lightweight and only run a single forward
-  pass per image, so a free Colab T4 is more than enough.
-- Retraining is not supported — this repo only reproduces **inference and evaluation** with the
-  already-trained weights.
-
----
-
 ## Quick start (Colab)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cac66/CV_iconography_model/blob/main/demo.ipynb)
 
-1. Click the badge above to open `demo.ipynb` in Colab.
-2. In the top menu, go to **Runtime → Change runtime type → GPU**.
-3. Run the cells **in order, from top to bottom**.
-   - 1–3: clone the repo (code + weights, Git LFS) + install libraries + load the pipeline.
-   - 4: upload an image to see the bbox + style/subject top-3/object descriptions right in the cell output.
-   - 5: reproduce mAP/top-k/abstention metrics on the public evaluation data.
+  - 1–3: clone the repo (code + weights, Git LFS) + install libraries + load the pipeline.
+  - 4: upload an image to see the bbox + style/subject top-3/object descriptions right in the cell output.
+  - 5: reproduce mAP/top-k/abstention metrics on the public evaluation data.
 
 ---
 
@@ -44,25 +30,16 @@ export CV_ART_DATA_ROOT="$(pwd)/iconography_model/data"
 python iconography_model/src/pipeline.py --image path/to/example.jpg
 ```
 
-The weights are already included in the repo (via Git LFS), so `git lfs pull` is all you need before
-inference works.
-
 ---
 
 ## Data / pretrained model setup
 
-### Model weights (Git LFS — already included in the repo)
+### Model weights (Git LFS — included in the repo)
 - `iconography_model/runs/detector/weights/best.pt` — YOLO11m detector
 - `iconography_model/runs/subject_classifier/best_classifier.pt` — subject classifier
 - `style_model/data/best_model_fp32.pth` — style classification model
 
-Run `git lfs pull` once after `git clone` to actually download these weight files (this is already
-included in `demo.ipynb`'s first cell). No separate download or retraining is needed.
-
 ### Evaluation data (`eval_data.zip` — downloaded separately from the repo's Release)
-The full training images are not included in this repo, due to their size (several GB to tens of GB)
-and the license terms of each source dataset. Only the minimum data needed to reproduce evaluation and
-the demo is published as a **Release**:
 
 ```bash
 curl -s https://api.github.com/repos/cac66/CV_iconography_model/releases/latest \
@@ -76,10 +53,6 @@ manifest only (its images are referenced from E1/E3 — rows sourced from WikiAr
 skipped automatically during evaluation).
 
 ### Source datasets (redistribution is restricted — obtain these yourself if needed)
-
-This repository does **not redistribute** the original images of the datasets below. Each one carries
-its own license and usage terms, so if you need to retrain the model or run further experiments, get
-the data from the official sources below and follow each dataset's own terms.
 
 | Name | Used for | Source |
 |---|---|---|
@@ -158,7 +131,7 @@ Top-3:
 ```
 
 The detected objects (halo, lily, angel, etc.) are drawn as bounding boxes on the original image on the
-left. If subject confidence is low, the model honestly answers `No iconographic subject identified`.
+left. If subject confidence is low, the model answers `No iconographic subject identified`.
 
 <!-- TODO: attach a screenshot of an actual run -->
 
@@ -188,8 +161,4 @@ export CV_ART_OBJ_DIR="$(pwd)/eval_data/_obj_all"
 python iconography_model/src/eval/evaluate.py
 ```
 
-Results are saved to `iconography_model/runs/eval/eval_<tag>_<timestamp>.json`. To compare two runs:
-
-```bash
-python iconography_model/src/eval/compare_runs.py --before <before>.json --after <after>.json
-```
+Results are saved to `iconography_model/runs/eval/eval_<tag>_<timestamp>.json`.
