@@ -14,8 +14,13 @@ from torch.utils.data import Dataset
 
 class SubjectDataset(Dataset):
     def __init__(self, manifest_csv, embeddings_dir, object_scores_dir,
-                 subject_ids, style_classes, tau_style=0.35, artdl_subject_ids=None):
+                 subject_ids, style_classes, tau_style=0.35, artdl_subject_ids=None, ablate=None):
+        """ablate: None(기본) | 'zero_embedding' | 'zero_objects' | 'zero_style'.
+        2026-12 개선 아이디어 ④ 진단용 ablation — SigLIP embedding(구도 숏컷 의심)과
+        object_score_vector(YOLO 증거) 중 어느 쪽이 top1/top3/mAP에 더 기여하는지 확인하기 위해,
+        입력 벡터의 해당 부분을 0으로 밀어 넣고 평가한다. 학습에는 쓰지 않는다(evaluate.py --ablate 전용)."""
         self.df = pd.read_csv(manifest_csv)
+        self.ablate = ablate
         self.embeddings_dir = Path(embeddings_dir)
         self.object_scores_dir = Path(object_scores_dir)
 
@@ -83,6 +88,14 @@ class SubjectDataset(Dataset):
         object_scores = np.load(self.object_scores_dir / f"{image_id}.npy")
 
         style_onehot, uncertain = self._style_vector(row.get("style_top1"), row.get("style_prob"))
+
+        if self.ablate == "zero_embedding":
+            embedding = np.zeros_like(embedding)
+        elif self.ablate == "zero_objects":
+            object_scores = np.zeros_like(object_scores)
+        elif self.ablate == "zero_style":
+            style_onehot, uncertain = np.zeros_like(style_onehot), np.zeros_like(uncertain)
+
         x = np.concatenate([embedding, style_onehot, uncertain, object_scores]).astype(np.float32)
 
         y = self._label_vector(row.get("subject_ids", ""))

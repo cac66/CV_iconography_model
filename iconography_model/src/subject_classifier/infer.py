@@ -2,6 +2,7 @@ import os
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch보다 먼저 실행해야 한다.
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -12,13 +13,17 @@ import numpy as np
 import torch
 from PIL import Image
 
-from config import CLASSIFIER_CKPT, DEVICE, TAU_STYLE, TAU_SUBJECT_OVERRIDE
+from config import (
+    CLASSIFIER_CKPT, DEVICE, TAU_STYLE, TAU_SUBJECT_OVERRIDE,
+    LOGIT_ADJ_TAU, SUBJECT_PRIORS_JSON,
+)
 from subject_classifier.embed import SiglipEmbedder
 from subject_classifier.model import SubjectClassifierMLP
 
 
 class SubjectClassifierInfer:
-    def __init__(self, ckpt_path=CLASSIFIER_CKPT, tau_style=TAU_STYLE, tau_subject_override=TAU_SUBJECT_OVERRIDE):
+    def __init__(self, ckpt_path=CLASSIFIER_CKPT, tau_style=TAU_STYLE, tau_subject_override=TAU_SUBJECT_OVERRIDE,
+                 logit_adj_tau=LOGIT_ADJ_TAU, subject_priors_json=SUBJECT_PRIORS_JSON):
         # PyTorch 2.6부터 torch.load의 weights_only 기본값이 True로 바뀌어, 텐서가 아닌
         # 값(subject_ids 리스트, tau_subject 등)이 섞인 우리 체크포인트도 안전 검사에 걸릴 수
         # 있다 — 우리가 직접 만든 신뢰 가능한 체크포인트라 명시적으로 끈다.
@@ -31,6 +36,16 @@ class SubjectClassifierInfer:
         # 적용하기 위한 것.
         self.tau_subject = ckpt["tau_subject"] if tau_subject_override is None else tau_subject_override
         self.tau_style = tau_style
+
+        # 2026-12: logit adjustment (longtail 보정, 재학습 불필요) — subject_priors.json이 있고
+        # tau>0일 때만 켠다. compute_subject_priors.py로 미리 만들어둬야 한다(없으면 조용히 비활성화
+        # — 기존 체크포인트/환경에서도 에러 없이 그대로 동작하게).
+        self.logit_adj_bias = None
+        if logit_adj_tau and Path(subject_priors_json).exists():
+            priors = json.loads(Path(subject_priors_json).read_text(encoding="utf-8"))
+            eps = 1e-6
+            log_priors = np.array([np.log(priors.get(s, eps) + eps) for s in self.subject_ids], dtype=np.float32)
+            self.logit_adj_bias = torch.from_numpy(logit_adj_tau * log_priors).to(DEVICE)
 
         self.model = SubjectClassifierMLP(
             num_style_classes=len(self.style_classes), num_subjects=len(self.subject_ids)
@@ -58,8 +73,10 @@ class SubjectClassifierInfer:
         x = np.concatenate([
             embedding, style_onehot, [uncertain], np.asarray(object_score_vector, dtype=np.float32)
         ]).astype(np.float32)
-        logits = self.model(torch.from_numpy(x).unsqueeze(0).to(DEVICE))
-        probs = torch.sigmoid(logits)[0].cpu().numpy()
+        logits = self.model(torch.from_numpy(x).unsqueeze(0).to(DEVICE))[0]
+        if self.logit_adj_bias is not None:
+            logits = logits - self.logit_adj_bias  # 흔한 subject일수록 더 큰 벌점 (log-prior)
+        probs = torch.sigmoid(logits).cpu().numpy()
 
         order = np.argsort(-probs)
         top3 = [(self.subject_ids[i], float(probs[i])) for i in order[:3]]
