@@ -95,10 +95,7 @@ skipped automatically during evaluation).
         │   ├── dataset.py                      # Dataset with masked-loss support
         │   └── infer.py                        # Inference + top-3 visualization
         └── eval/
-            ├── evaluate.py                     # Detector mAP / subject classifier mAP & top-k / abstention evaluation
-            ├── compare_runs.py                 # Compare two evaluation result JSON files
-            ├── run_pipeline_on_manifest.py      # Run the pipeline over a manifest, save per-image results to CSV
-            └── tune_tau_subject.py              # Re-sweep the abstain threshold
+            └── evaluate.py                     # Detector mAP / subject classifier mAP & top-k / abstention evaluation
 ```
 
 ---
