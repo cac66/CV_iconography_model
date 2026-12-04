@@ -29,7 +29,7 @@ class GroundingDinoDetector:
         self.text_threshold = text_threshold
 
     @torch.no_grad()
-    def _detect_chunk(self, image: Image.Image, phrases):
+    def _detect_chunk(self, image: Image.Image, phrases, box_threshold=None):
         text = " . ".join(phrases) + " ."
         inputs = self.processor(images=image, text=text, return_tensors="pt").to(DEVICE)
         outputs = self.model(**inputs)
@@ -38,7 +38,7 @@ class GroundingDinoDetector:
             inputs.input_ids,
             # 최신 transformers에서 box_threshold -> threshold로 이름이 바뀌었다
             # (text_threshold는 그대로).
-            threshold=self.box_threshold,
+            threshold=self.box_threshold if box_threshold is None else box_threshold,
             text_threshold=self.text_threshold,
             target_sizes=[image.size[::-1]],
         )[0]
@@ -49,11 +49,15 @@ class GroundingDinoDetector:
             boxes.append({"class": label, "score": float(score), "bbox": box.tolist()})
         return boxes
 
-    def detect(self, image: Image.Image, phrases, chunk_size=AUX_PROMPT_CHUNK_SIZE):
-        """phrases: 문자열 리스트. token 한도에 맞춰 chunk_size개씩 나눠 호출한다 (plan §6.1)."""
+    def detect(self, image: Image.Image, phrases, chunk_size=AUX_PROMPT_CHUNK_SIZE, box_threshold=None):
+        """phrases: 문자열 리스트. token 한도에 맞춰 chunk_size개씩 나눠 호출한다 (plan §6.1).
+
+        box_threshold: 이 호출에서만 self.box_threshold 대신 쓸 threshold (예: 검증 패스는 더 높은
+        값으로 같은 모델 인스턴스를 재사용 — 2026-12 '검증 + 추가 탐지' 구조 개편).
+        """
         all_boxes = []
         for i in range(0, len(phrases), chunk_size):
-            all_boxes.extend(self._detect_chunk(image, phrases[i:i + chunk_size]))
+            all_boxes.extend(self._detect_chunk(image, phrases[i:i + chunk_size], box_threshold=box_threshold))
         return all_boxes
 
 

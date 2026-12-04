@@ -58,13 +58,24 @@ TAU_STYLE = 0.35          # top1.prob < TAU_STYLE 이면 style을 'uncertain'으
 TAU_SUBJECT_OVERRIDE = 0.45
 
 YOLO_SCORE_THRESHOLD = 0.25     # YOLO 탐지 결과 없음으로 보는 기준 (plan §6.1 ②)
-AUX_BOX_THRESHOLD = 0.35        # Grounding DINO box score threshold (plan §6.1)
+AUX_BOX_THRESHOLD = 0.35        # Grounding DINO '추가 탐지(설명용)' 패스 threshold — recall 우선, 틀려도 이름만 표시됨
+AUX_VERIFY_BOX_THRESHOLD = 0.45 # Grounding DINO '검증' 패스 threshold — precision 우선 (abstain 판정에 직접 영향)
 AUX_PROMPT_CHUNK_SIZE = 3       # Grounding DINO text token 한도에 맞춘 prompt 묶음 크기 (plan §6.1)
 
 STRONG_SYMBOL_CATEGORIES = {"Strong symbol candidate", "Subject identifier"}  # plan §4 객체 표시 규칙 2
-FALLBACK_TOP_K = 5              # 객체 목록이 비었을 때 보여줄 탐지 객체 수 (plan §4 규칙 5)
+MAX_DISPLAYED_OBJECTS = 10      # 표시 객체 수 상한(top-N, 2026-12 개정) — 기존 FALLBACK_TOP_K(5)를 통합/대체
+ICONOGRAPHIC_DISPLAY_BONUS = 0.15  # 표시 순위 산정 시 YOLO/검증으로 확인된 도상학적 객체에 주는 가산점
+DEDUP_IOU_THRESHOLD = 0.5       # YOLO/DINO가 같은 물체를 중복 탐지했을 때 병합 기준 IoU
 
 NEGATIVE_ICONCLASS_PREFIXES = ("25H", "61B", "41E")  # 풍경/초상/정물 (plan §4.T2)
+
+# 2026-12 모델 개선: subject classifier 추론 시 logit adjustment (Menon et al., 2021 longtail 보정).
+# logit_adjusted = logit - LOGIT_ADJ_TAU * log(prior_c)  (prior_c: 학습 데이터에서 subject c의 양성 빈도)
+# 흔한 라벨(virgin_mary/paul/adoration_magi 등)이 애매한 장면까지 과점유하는 현상을 재학습 없이 완화한다.
+# subject_priors.json이 없으면(아직 compute_subject_priors.py를 안 돌렸으면) 자동으로 비활성화된다.
+# 0으로 두면 완전히 끈다 — tune_tau_subject.py처럼 값(0, 0.5, 1.0, 1.5 등)을 바꿔가며 E5/E6에서 sweep 권장.
+LOGIT_ADJ_TAU = 1.0
+SUBJECT_PRIORS_JSON = CLASSIFIER_CKPT_DIR / "subject_priors.json"
 
 # 이 화풍으로 분류되면 애초에 종교/신화 도상학적 주제가 있을 수 없다고 보고,
 # Detector/Grounding DINO/Subject classifier/사전 조회를 전부 생략하고 Style(+주제 없음)만 반환한다.

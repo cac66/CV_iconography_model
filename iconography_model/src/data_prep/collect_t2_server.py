@@ -41,13 +41,56 @@ LONG_SIDE = 640
 MAX_T2_CANDIDATES = 90000
 SAVE_EVERY_COLLECT = 500
 SAVE_EVERY_DOMAIN = 2000
-NEGATIVE_PREFIXES = ['25H', '61B', '41E']   # 풍경 / 초상 / 정물
+NEGATIVE_PREFIXES = [
+    '25H', '61B', '41E',   # 풍경 / 초상 / 정물 (기존)
+    # 2026-12 모델 개선 ②: 전투/해상/행렬 장면이 negative로 안 걸러져서 virgin_mary/paul/
+    # adoration_magi 등으로 과잉 매핑되는 문제(model_update_2026-12-03.md) 대응. 아래 report_
+    # candidate_negative_prefixes()로 raw 데이터에서 실제 빈도를 뽑아본 뒤, iconclass.org에서
+    # 코드 의미를 직접 확인하고 여기 채운다 — 추측으로 코드를 넣으면 엉뚱한 카테고리가 섞여
+    # negative set 자체가 오염되므로 비워둔다.
+]
 NEGATIVE_CAP = 3000
 POSITIVE_CAP_PER_SUBJECT = 1000
 
 
 def log(msg):
     print(f'[{time.strftime("%H:%M:%S")}] {msg}', flush=True)
+
+
+def report_candidate_negative_prefixes(top_n=40, prefix_len=3):
+    """2026-12 모델 개선 ②: NEGATIVE_PREFIXES를 늘리기 전에, 지금 positive도 negative도 아니라서
+    버려지고 있는 이미지들의 Iconclass 코드 앞 prefix_len자리 빈도를 뽑아 보여준다.
+
+    여기 순위에 전투(45류)/해상·선박/행렬·군중 관련 코드가 보이면, iconclass.org
+    (https://iconclass.org/<code>)에서 뜻을 확인한 뒤 위 NEGATIVE_PREFIXES 리스트에 추가하고
+    이 파일을 다시 돌린다 — manifest_raw.csv는 이미 있어서 collect()는 즉시 스킵되고
+    match_and_filter()부터 다시 돌아간다(먼저 MANIFEST_FILTERED를 지워야 한다).
+
+    실행: python3 collect_t2_server.py --report_candidates
+    """
+    if not MANIFEST_RAW.exists():
+        log(f'{MANIFEST_RAW} 없음 — 먼저 collect()를 한 번 돌려야 한다.')
+        return
+    kept = match_and_filter()  # positive/negative 판정까지 포함 (NEGATIVE_PREFIXES 현재값 기준)
+    unused = kept[~(kept['is_positive'] | kept['is_negative'])] if 'is_negative' in kept.columns else kept
+    # match_and_filter()는 이미 kept = positive|negative만 반환하므로, '버려진' 쪽을 보려면
+    # 원본(raw)에서 직접 다시 걸러야 한다.
+    t2_df = pd.read_csv(MANIFEST_RAW, dtype={'image_id': str})
+    t2_df['raw_codes'] = t2_df['raw_codes'].fillna('').apply(lambda s: s.split(';') if s else [])
+    kept_ids = set(kept['image_id'])
+    discarded = t2_df[~t2_df['image_id'].isin(kept_ids)]
+
+    from collections import Counter
+    counter = Counter()
+    for codes in discarded['raw_codes']:
+        for c in codes:
+            c = strip_qualifier_suffix(c)
+            if c:
+                counter[c[:prefix_len]] += 1
+
+    log(f'버려진(positive도 negative도 아닌) 이미지 {len(discarded)}장 중 상위 {top_n}개 prefix:')
+    for prefix, count in counter.most_common(top_n):
+        print(f'  {prefix:8s} {count:6d}장   https://iconclass.org/{prefix}')
 
 
 def resize_long_side(img, long_side=LONG_SIDE):
@@ -324,4 +367,12 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--report_candidates', action='store_true',
+                     help='NEGATIVE_PREFIXES 확장 후보를 raw 데이터에서 뽑아 보여주고 종료 (수집/저장 없음)')
+    args = ap.parse_args()
+    if args.report_candidates:
+        report_candidate_negative_prefixes()
+    else:
+        main()

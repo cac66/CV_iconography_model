@@ -21,6 +21,7 @@ E5_semart_title은 지금까지 SigLIP embedding/YOLO object score를 추출한 
 결과: runs/eval/eval_<타임스탬프>.json 에 저장 + 터미널에 요약 출력.
 """
 
+import argparse
 import json
 import sys
 import time
@@ -87,13 +88,14 @@ def ensure_e5_precomputed():
 
 
 @torch.no_grad()
-def evaluate_subject_classifier(name, manifest_csv, model, subject_ids, style_classes, artdl_subject_ids):
+def evaluate_subject_classifier(name, manifest_csv, model, subject_ids, style_classes, artdl_subject_ids,
+                                 ablate=None):
     if not Path(manifest_csv).exists():
         log(f"{name}: {manifest_csv} 없음 — 건너뜀")
         return None
 
     ds = SubjectDataset(manifest_csv, EMBED_DIR, OBJ_DIR, subject_ids, style_classes,
-                         artdl_subject_ids=artdl_subject_ids)
+                         artdl_subject_ids=artdl_subject_ids, ablate=ablate)
     if len(ds) == 0:
         log(f"{name}: 평가할 행이 0개 — 건너뜀 (embedding/object score 먼저 확인)")
         return None
@@ -253,10 +255,23 @@ def evaluate_abstention():
 
 
 def main():
+    ap = argparse.ArgumentParser(description="모델 평가 (plan §8)")
+    ap.add_argument("--tag", default=None,
+                     help="이 평가 실행에 붙일 태그(예: baseline, v2_dino_verify) — 2026-12 전/후 "
+                          "성능 비교용. 파일명과 결과 JSON의 'tag' 필드에 들어간다. compare_runs.py가 참조.")
+    ap.add_argument("--ablate", choices=["zero_embedding", "zero_objects", "zero_style"], default=None,
+                     help="진단용(개선 아이디어 ④): subject classifier 입력의 해당 부분을 0으로 밀고 평가 "
+                          "— embedding(SigLIP 구도)과 object_score_vector(YOLO 증거) 중 어느 쪽이 "
+                          "top1/top3/mAP에 더 기여하는지 확인. 지정 시 결과 태그에 자동으로 덧붙는다.")
+    args = ap.parse_args()
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     run_id = time.strftime("%m%d_%H%M%S")
-    results = {"run_id": run_id, "subject_classifier": {}, "detector": None, "abstention": None}
-    out_path = OUT_DIR / f"eval_{run_id}.json"
+    tag = args.tag or "untagged"
+    if args.ablate:
+        tag = f"{tag}_ablate-{args.ablate}"
+    results = {"run_id": run_id, "tag": tag, "subject_classifier": {}, "detector": None, "abstention": None}
+    out_path = OUT_DIR / f"eval_{tag}_{run_id}.json"
 
     def save():
         # 한 섹션이 통째로 실패해도 그때까지 모은 결과는 남긴다 — 다시 몇 시간 걸려 돌릴 필요 없게.
@@ -303,7 +318,7 @@ def main():
                 ("E5_semart_title", DATA_ROOT / "E5_semart_title" / "manifest.csv"),
             ]:
                 results["subject_classifier"][name] = evaluate_subject_classifier(
-                    name, manifest, model, subject_ids, style_classes, artdl_subject_ids
+                    name, manifest, model, subject_ids, style_classes, artdl_subject_ids, ablate=args.ablate
                 )
                 save()  # 셋 하나 끝날 때마다 저장 — 다음 셋에서 터져도 이전 건 남는다.
         else:
