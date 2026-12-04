@@ -13,6 +13,7 @@ directly from a dictionary that has been manually verified in advance.
   - 1–3: clone the repo (code + weights, Git LFS) + install libraries + load the pipeline.
   - 4: upload an image to see the bbox + style/subject top-3/object descriptions right in the cell output.
   - 5: reproduce mAP/top-k/abstention metrics on the public evaluation data.
+  - 6: launch a Gradio web demo for the pipeline in your browser.
 
 ---
 
@@ -29,6 +30,8 @@ export CV_ART_DATA_ROOT="$(pwd)/iconography_model/data"
 # Run the full pipeline on a single image (image -> style/subject/objects + a visualization PNG)
 python iconography_model/src/pipeline.py --image path/to/example.jpg
 ```
+
+To run the web demo locally instead: `pip install gradio` then `python app.py` (opens a local URL).
 
 ---
 
@@ -68,7 +71,8 @@ skipped automatically during evaluation).
 ## Project structure
 
 ```
-├── demo.ipynb                     # Colab demo notebook (run inference + reproduce evaluation)
+├── demo.ipynb                     # Colab demo notebook (run inference + reproduce evaluation + web demo)
+├── app.py                         # Gradio web demo for the pipeline
 │
 ├── style_model/                   # Style classification model (ConvNeXt-tiny multistage, frozen)
 │   ├── data/                      # best_model_fp32.pth (Git LFS), meta.json, temperature.json
