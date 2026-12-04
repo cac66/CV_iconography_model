@@ -1,6 +1,4 @@
 import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
-
 import sys
 
 # Windows 콘솔(cp949)에서 한글/특수문자 로그가 깨지지 않도록 UTF-8로 재설정함

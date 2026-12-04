@@ -1,6 +1,3 @@
-import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
-
 """'path' 컬럼이 있는 manifest(E1_iconart/E3_semart/E6_abstention 등) 전체에 전체
 파이프라인(IconographyPipeline.run)을 돌려서 이미지별 결과를 CSV로 남긴다.
 

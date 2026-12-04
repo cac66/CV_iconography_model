@@ -1,6 +1,4 @@
 import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
-
 import argparse
 import json
 import sys
@@ -79,8 +77,8 @@ def main():
     ap.add_argument("--name", default="detector")
     args = ap.parse_args()
 
-    assert torch.cuda.is_available(), "GPU 3이 보이지 않습니다. CUDA_VISIBLE_DEVICES=3 설정과 서버 GPU 상태를 확인하세요."
-    print(f"학습 GPU: cuda:0 (물리 GPU 3, visible device 1개) — {torch.cuda.get_device_name(0)}")
+    assert torch.cuda.is_available(), "GPU가 보이지 않습니다."
+    print(f"학습 GPU: {torch.cuda.get_device_name(0)}")
 
     data_yaml = args.data_yaml
     if data_yaml is None:

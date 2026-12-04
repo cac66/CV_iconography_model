@@ -1,7 +1,3 @@
-import os
-
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
-
 """tau_subject(abstention 기준값) 재탐색.
 
 체크포인트는 그대로 두고, 같은 모델로 tau만 바꿔가며 abstain 결정의 precision/recall/F1이
