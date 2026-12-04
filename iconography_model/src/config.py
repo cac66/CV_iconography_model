@@ -69,17 +69,19 @@ DEDUP_IOU_THRESHOLD = 0.5       # YOLO/DINO가 같은 물체를 중복 탐지했
 
 NEGATIVE_ICONCLASS_PREFIXES = ("25H", "61B", "41E")  # 풍경/초상/정물 (plan §4.T2)
 
-# 2026-12: DINO 검증 패스 on/off (진단용). E6 abstention에서 fp가 급증하는 회귀가 관찰돼
-# (precision 0.855 -> 0.61~0.68), 검증이 멀쩡한 top1~3도 과도하게 기각하는지 분리 확인하기 위함.
-# False로 두면 pipeline.py가 검증을 건너뛰고 분류기의 top1을 그대로 쓴다(2026-12 이전 동작).
-ENABLE_DINO_VERIFICATION = True
+# 2026-12: DINO 검증 패스 on/off (실험 결과로 확정됨 — 기본 False).
+# E6 abstention 2x2 스윕(sweep_abstention.py) 결과, 검증을 켜면 멀쩡한 top1~3도 과도하게
+# 기각해 fp가 급증하고 F1이 항상 더 나빴다(예: noverify_nologitadj F1=0.7745 vs
+# verify_nologitadj F1=0.7251). 그래서 기본값을 False로 확정했다 — 필요하면 진단용으로만 True.
+ENABLE_DINO_VERIFICATION = False
 
 # 2026-12 모델 개선: subject classifier 추론 시 logit adjustment (Menon et al., 2021 longtail 보정).
-# logit_adjusted = logit - LOGIT_ADJ_TAU * log(prior_c)  (prior_c: 학습 데이터에서 subject c의 양성 빈도)
-# 흔한 라벨(virgin_mary/paul/adoration_magi 등)이 애매한 장면까지 과점유하는 현상을 재학습 없이 완화한다.
-# subject_priors.json이 없으면(아직 compute_subject_priors.py를 안 돌렸으면) 자동으로 비활성화된다.
-# 0으로 두면 완전히 끈다 — tune_tau_subject.py처럼 값(0, 0.5, 1.0, 1.5 등)을 바꿔가며 E5/E6에서 sweep 권장.
-LOGIT_ADJ_TAU = 1.0
+# logit_adjusted = logit - LOGIT_ADJ_TAU * log(prior_c - mean(log prior))  (중심화 버전, infer.py 참고)
+# E6 2x2 스윕 결과, 중심화 버그를 고친 뒤에도 tau=1.0은 계속 끄는 것보다 나빴다
+# (noverify_logitadj F1=0.7151 vs noverify_nologitadj F1=0.7745). 그래서 기본값을 0(비활성화)으로
+# 확정했다 — 하드 네거티브 재학습만 반영한 상태가 지금까지 테스트한 조합 중 최선(F1 0.7745,
+# baseline 0.7492 대비 개선). 더 작은 tau(0.3~0.5)로 재시도해볼 여지는 남아 있다(미시도).
+LOGIT_ADJ_TAU = 0
 SUBJECT_PRIORS_JSON = CLASSIFIER_CKPT_DIR / "subject_priors.json"
 
 # 이 화풍으로 분류되면 애초에 종교/신화 도상학적 주제가 있을 수 없다고 보고,
