@@ -1,63 +1,68 @@
-# ArtInsight 도상학(Iconography) 모델
+# ArtInsight Iconography Model
 
-그림(이미지) 한 장을 입력하면 **화풍(style)**, **종교적/신화적/역사적 주제(subject)**, **그 주제를 암시하는
-사물**을 찾아내고, 사람이 미리 검증해 둔 사전에서 설명을 그대로 꺼내 보여주는 모델이다.
-
----
-
-## 실행 환경
-
-- Python 3.10 이상
-- GPU 권장(없어도 CPU로 동작하지만 느림). 추론에 쓰는 모델(SigLIP base, YOLO11m, ConvNeXt-tiny 화풍 모델,
-  작은 MLP classifier)은 전부 가볍고 1장씩 forward pass만 하므로, Colab 무료 T4로도 충분함.
-- 재학습은 지원하지 않음 — 학습된 가중치로 **추론·평가 재현만** 함.
+Given a single painting image, this model identifies the **style**, the **religious / mythological /
+historical subject**, and the **objects that hint at that subject**, then surfaces the explanation
+directly from a dictionary that has been manually verified in advance.
 
 ---
 
-## 빠른 시작 (Colab)
+## Runtime environment
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cac66/CV_iconography_model/blob/cd157e8/demo.ipynb)
-
-1. 위 배지를 클릭해 `demo.ipynb`를 Colab에서 연다.
-2. 상단 메뉴 **런타임 → 런타임 유형 변경 → GPU**로 바꾼다.
-3. 셀을 **위에서부터 순서대로** 실행한다.
-   - 1~3: 저장소 clone(코드 + 가중치, Git LFS) + 라이브러리 설치 + 파이프라인 로드.
-   - 4: 이미지를 업로드하면 bbox + 화풍/주제 top-3/사물 설명을 셀 출력에 바로 보여줌.
-   - 5: 공개된 평가 데이터로 mAP/top-k/abstention 지표를 재현함.
+- Python 3.10 or later
+- GPU recommended (also works on CPU, just slower). The inference models (SigLIP base, YOLO11m,
+  ConvNeXt-tiny style model, a small MLP classifier) are all lightweight and only run a single forward
+  pass per image, so a free Colab T4 is more than enough.
+- Retraining is not supported — this repo only reproduces **inference and evaluation** with the
+  already-trained weights.
 
 ---
 
-## 설치 및 실행 (수동 — demo.ipynb 없이 터미널에서 돌릴 경우)
+## Quick start (Colab)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cac66/CV_iconography_model/blob/main/demo.ipynb)
+
+1. Click the badge above to open `demo.ipynb` in Colab.
+2. In the top menu, go to **Runtime → Change runtime type → GPU**.
+3. Run the cells **in order, from top to bottom**.
+   - 1–3: clone the repo (code + weights, Git LFS) + install libraries + load the pipeline.
+   - 4: upload an image to see the bbox + style/subject top-3/object descriptions right in the cell output.
+   - 5: reproduce mAP/top-k/abstention metrics on the public evaluation data.
+
+---
+
+## Install & run manually (without `demo.ipynb`, from a terminal)
 
 ```bash
 git clone https://github.com/cac66/CV_iconography_model.git
 cd CV_iconography_model
-git lfs install && git lfs pull      # 모델 가중치(.pt/.pth)를 실제로 받음
+git lfs install && git lfs pull      # actually download the model weights (.pt/.pth)
 pip install -r requirements.txt
 
 export CV_ART_DATA_ROOT="$(pwd)/iconography_model/data"
 
-# 전체 파이프라인 추론 (이미지 한 장 → style/subject/객체 + 시각화 PNG)
+# Run the full pipeline on a single image (image -> style/subject/objects + a visualization PNG)
 python iconography_model/src/pipeline.py --image path/to/example.jpg
 ```
 
-가중치는 이미 저장소에 포함돼 있어서(Git LFS) `git lfs pull`만 하면 바로 추론이 된다.
+The weights are already included in the repo (via Git LFS), so `git lfs pull` is all you need before
+inference works.
 
 ---
 
-## 데이터 / 사전학습 모델 준비
+## Data / pretrained model setup
 
-### 모델 가중치 (Git LFS — 저장소에 이미 포함)
-- `iconography_model/runs/detector/weights/best.pt` — YOLO11m Detector
-- `iconography_model/runs/subject_classifier/best_classifier.pt` — Subject classifier
-- `style_model/data/best_model_fp32.pth` — 화풍 분류 모델
+### Model weights (Git LFS — already included in the repo)
+- `iconography_model/runs/detector/weights/best.pt` — YOLO11m detector
+- `iconography_model/runs/subject_classifier/best_classifier.pt` — subject classifier
+- `style_model/data/best_model_fp32.pth` — style classification model
 
-`git clone` 후 `git lfs pull`을 한 번 해야 실제 가중치 파일이 받아진다(`demo.ipynb` 1번 셀에 포함됨).
-별도로 내려받거나 재학습할 필요는 없다.
+Run `git lfs pull` once after `git clone` to actually download these weight files (this is already
+included in `demo.ipynb`'s first cell). No separate download or retraining is needed.
 
-### 평가 데이터 (`eval_data.zip` — 저장소 Release에서 별도 다운로드)
-학습용 원본 이미지 전체는 용량(수 GB~수십 GB)과 각 데이터셋의 라이선스 때문에 이 저장소에 포함하지
-않는다. 평가·데모 재현에 필요한 최소 데이터만 **Release**에 올려 둔다:
+### Evaluation data (`eval_data.zip` — downloaded separately from the repo's Release)
+The full training images are not included in this repo, due to their size (several GB to tens of GB)
+and the license terms of each source dataset. Only the minimum data needed to reproduce evaluation and
+the demo is published as a **Release**:
 
 ```bash
 curl -s https://api.github.com/repos/cac66/CV_iconography_model/releases/latest \
@@ -66,69 +71,70 @@ curl -s https://api.github.com/repos/cac66/CV_iconography_model/releases/latest 
 unzip eval_data.zip -d eval_data
 ```
 
-구성: T1/T2/T3는 **test split만**, E1/E3/E5는 평가 전용이라 전체, E6는 manifest만 포함(이미지는
-E1/E3를 참조 — WikiArt 쪽 행은 이미지가 없어 평가에서 자동으로 건너뜀).
+Contents: **test split only** for T1/T2/T3; E1/E3/E5 in full, since they are evaluation-only sets; E6
+manifest only (its images are referenced from E1/E3 — rows sourced from WikiArt have no image and are
+skipped automatically during evaluation).
 
-### 원본 데이터 출처 (재배포 제한 — 필요 시 각자 받아야 함)
+### Source datasets (redistribution is restricted — obtain these yourself if needed)
 
-이 저장소는 아래 데이터셋의 **원본 이미지를 재배포하지 않는다.** 각 데이터셋은 자체 라이선스/이용
-조건을 가지므로, 재학습이나 추가 실험이 필요하면 아래 공식 출처에서 직접 받아 각 데이터셋의 이용
-조건을 따라야 한다.
+This repository does **not redistribute** the original images of the datasets below. Each one carries
+its own license and usage terms, so if you need to retrain the model or run further experiments, get
+the data from the official sources below and follow each dataset's own terms.
 
-| 이름 | 용도 | 출처 |
+| Name | Used for | Source |
 |---|---|---|
-| DEArt | Detector 학습(T1) | Zenodo [10.5281/zenodo.6984525](https://zenodo.org/records/6984525) |
-| Iconclass AI Test Set | Subject classifier 학습(T2) | HuggingFace [`biglam/brill_iconclass`](https://huggingface.co/datasets/biglam/brill_iconclass) |
-| ArtDL | Subject classifier 학습(T3) | Zenodo [10.5281/zenodo.6473001](https://zenodo.org/records/6473001) |
-| IconArt | 평가(E1) | Zenodo [10.5281/zenodo.4737063](https://zenodo.org/records/4737063) |
-| SemArt | 평가(E3, E5) | Aston Data Explorer [eprint 380](https://researchdata.aston.ac.uk/id/eprint/380/) |
-| WikiArt | Abstention 평가(E6) 일부 | 화풍 모델 학습에 쓰인 것과 동일 — 이미지 재배포하지 않음 |
+| DEArt | Detector training (T1) | Zenodo [10.5281/zenodo.6984525](https://zenodo.org/records/6984525) |
+| Iconclass AI Test Set | Subject classifier training (T2) | HuggingFace [`biglam/brill_iconclass`](https://huggingface.co/datasets/biglam/brill_iconclass) |
+| ArtDL | Subject classifier training (T3) | Zenodo [10.5281/zenodo.6473001](https://zenodo.org/records/6473001) |
+| IconArt | Evaluation (E1) | Zenodo [10.5281/zenodo.4737063](https://zenodo.org/records/4737063) |
+| SemArt | Evaluation (E3, E5) | Aston Data Explorer [eprint 380](https://researchdata.aston.ac.uk/id/eprint/380/) |
+| WikiArt | Part of the abstention evaluation (E6) | Same set used to train the style model — images are not redistributed |
 
 ---
 
-## 프로젝트 구조
+## Project structure
 
 ```
-├── demo.ipynb                     # Colab 데모 노트북 (실행 + 평가 재현)
+├── demo.ipynb                     # Colab demo notebook (run inference + reproduce evaluation)
 │
-├── style_model/                   # 화풍 분류 모델 (ConvNeXt-tiny multistage, frozen)
-│   ├── data/                      # best_model_fp32.pth(Git LFS), meta.json, temperature.json
-│   └── style_infer.py             # 추론 스크립트/모듈 (StyleModel 클래스)
+├── style_model/                   # Style classification model (ConvNeXt-tiny multistage, frozen)
+│   ├── data/                      # best_model_fp32.pth (Git LFS), meta.json, temperature.json
+│   └── style_infer.py             # Inference script/module (StyleModel class)
 │
 └── iconography_model/
     ├── dataset/
-    │   ├── ArtInsight_iconography_dictionary_EN.xlsx  # Iconography/Subject 사전
-    │   └── mappings/                                   # C2~C3 매핑 표
-    ├── data/T1_deart/deart_classes.json   # Detector 70-class 이름 순서 (추론용 최소 파일)
-    ├── runs/                 # 학습된 가중치 (Git LFS)
+    │   ├── ArtInsight_iconography_dictionary_EN.xlsx  # Iconography/Subject dictionary
+    │   └── mappings/                                   # C2-C3 mapping tables
+    ├── data/T1_deart/deart_classes.json   # Detector 70-class name order (minimal file needed for inference)
+    ├── runs/                 # Trained weights (Git LFS)
     └── src/
-        ├── config.py                        # 공통 경로·threshold 설정
-        ├── dictionary.py                     # 사전/매핑 조회 (정확 일치)
-        ├── pipeline.py                       # style + detector + classifier + 사전 → 최종 출력
+        ├── config.py                        # Shared paths / threshold settings
+        ├── dictionary.py                     # Dictionary/mapping lookups (exact match only)
+        ├── pipeline.py                       # style + detector + classifier + dictionary -> final output
         ├── detector/
-        │   ├── train_yolo.py                 # YOLO11m DEArt 70-class fine-tune
-        │   ├── infer_yolo.py                 # 추론 + bbox 시각화
-        │   ├── precompute_object_scores.py   # subject classifier 입력용 객체 max score 추출
-        │   └── grounding_dino.py             # 보조 zero-shot detector
+        │   ├── train_yolo.py                 # Fine-tune YOLO11m on DEArt's 70 classes
+        │   ├── infer_yolo.py                 # Inference + bbox visualization
+        │   ├── precompute_object_scores.py   # Precompute the object max-score vector for the subject classifier
+        │   └── grounding_dino.py             # Auxiliary zero-shot detector
         ├── subject_classifier/
-        │   ├── embed.py                       # SigLIP(frozen) embedding 추출
+        │   ├── embed.py                       # Extract SigLIP (frozen) embeddings
         │   ├── model.py                        # MLP head
-        │   ├── dataset.py                      # masked loss용 Dataset
-        │   └── infer.py                        # 추론 + top-3 시각화
+        │   ├── dataset.py                      # Dataset with masked-loss support
+        │   └── infer.py                        # Inference + top-3 visualization
         └── eval/
-            ├── evaluate.py                     # Detector mAP · Subject classifier mAP/top-k · abstention 평가
-            ├── compare_runs.py                 # 두 평가 결과(json) 비교
-            ├── run_pipeline_on_manifest.py      # manifest 전체에 파이프라인 돌려 이미지별 결과 CSV로 저장
-            └── tune_tau_subject.py              # abstain 임계값 재탐색
+            ├── evaluate.py                     # Detector mAP / subject classifier mAP & top-k / abstention evaluation
+            ├── compare_runs.py                 # Compare two evaluation result JSON files
+            ├── run_pipeline_on_manifest.py      # Run the pipeline over a manifest, save per-image results to CSV
+            └── tune_tau_subject.py              # Re-sweep the abstain threshold
 ```
 
 ---
 
-## 예시 입력 / 출력
+## Example input / output
 
-입력: 성화(聖畫) 그림 이미지 1장.
+Input: one devotional painting image.
 
-출력(`demo.ipynb` 데모 셀 — 왼쪽 bbox 이미지, 오른쪽 텍스트 패널 형식):
+Output (`demo.ipynb`'s demo cell — bbox image on the left, text panel on the right):
 
 ```
 ### Style
@@ -145,31 +151,31 @@ Top-3:
 
 ### Objects
 1. halo
-  halo는 신성·성인을 나타내는 강한 단서 기호다
+  a halo is a strong clue symbol for holiness or sainthood
 2. lily
-  순결을 상징하며 성모 마리아와 자주 함께 등장한다
-- angel (설명 없음)
+  symbolizes purity, and often appears alongside the Virgin Mary
+- angel (no description)
 ```
 
-왼쪽에는 탐지된 사물(halo, lily, angel 등)의 bbox가 원본 이미지 위에 그려진다. 주제 확신도가
-낮으면 `No iconographic subject identified`로 답한다.
+The detected objects (halo, lily, angel, etc.) are drawn as bounding boxes on the original image on the
+left. If subject confidence is low, the model honestly answers `No iconographic subject identified`.
 
-<!-- TODO: 실행 결과 스크린샷 첨부 -->
+<!-- TODO: attach a screenshot of an actual run -->
 
 ---
 
-## 평가 재현
+## Reproducing the evaluation
 
-`iconography_model/src/eval/evaluate.py`가 다음을 계산한다:
+`iconography_model/src/eval/evaluate.py` computes the following:
 
-| 평가 대상 | 지표 | 데이터 |
+| Target | Metric | Data |
 |---|---|---|
-| Detector | mAP@0.5, mAP@0.5:0.95, class별 AP | T1(DEArt) test |
-| Subject classifier | mAP, top-1/top-3 정확도 | T2(Iconclass) test, T3(ArtDL) test, E5(SemArt 제목 매칭) |
+| Detector | mAP@0.5, mAP@0.5:0.95, per-class AP | T1 (DEArt) test |
+| Subject classifier | mAP, top-1/top-3 accuracy | T2 (Iconclass) test, T3 (ArtDL) test, E5 (SemArt title matching) |
 | Abstention | STYLE_ONLY precision/recall | E6 |
 
-위 "데이터 / 사전학습 모델 준비"에서 받은 `eval_data.zip`을 압축 푼 뒤, 데이터셋별 폴더 안의
-`embeddings/`·`object_scores/`를 공용 폴더로 모으고 환경변수를 맞춰 실행한다:
+After unzipping the `eval_data.zip` from "Data / pretrained model setup" above, merge each dataset's
+`embeddings/` and `object_scores/` folders into shared folders, set the environment variables, and run:
 
 ```bash
 mkdir -p eval_data/_embed_all eval_data/_obj_all
@@ -182,8 +188,8 @@ export CV_ART_OBJ_DIR="$(pwd)/eval_data/_obj_all"
 python iconography_model/src/eval/evaluate.py
 ```
 
-결과는 `iconography_model/runs/eval/eval_<태그>_<시각>.json`에 저장된다. 두 결과를 비교하려면:
+Results are saved to `iconography_model/runs/eval/eval_<tag>_<timestamp>.json`. To compare two runs:
 
 ```bash
-python iconography_model/src/eval/compare_runs.py --before <전>.json --after <후>.json
+python iconography_model/src/eval/compare_runs.py --before <before>.json --after <after>.json
 ```
