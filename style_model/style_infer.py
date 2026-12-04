@@ -1,5 +1,5 @@
 import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch보다 먼저 실행해야 한다.
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
 
 import argparse
 import json
@@ -15,16 +15,15 @@ import torch.nn as nn
 from PIL import Image
 from tqdm.auto import tqdm
 
-# style_inference_v2.ipynb를 서버에서 바로 돌릴 수 있는 스크립트로 옮긴 버전.
-# iconography_model/src/pipeline.py가 이 모듈을 import해서 top-1 style을 받아간다.
+# iconography_model/src/pipeline.py가 이 모듈을 import해서 top-1 style을 받아감
 
-DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"  # CUDA_VISIBLE_DEVICES=3 가 이미 물리 GPU 3으로 제한함
+DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 TIMM_NAME = "convnext_tiny.fb_in22k"
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
 
 class ArtStyleNet(nn.Module):
-    """02_train_v2.ipynb와 동일한 구조. 추론에서는 aux head 없이 만든다."""
+    """ConvNeXt-tiny 백본 + 분류 head. 추론에서는 aux head 없이 씀."""
 
     def __init__(self, timm_name, num_classes, multistage=False):
         super().__init__()
@@ -60,8 +59,6 @@ class StyleModel:
         self.use_flip = self.meta["tta"]["flip"]
 
         self.model = ArtStyleNet(TIMM_NAME, len(self.classes), multistage=(self.meta["arch"] == "multistage")).to(device)
-        # PyTorch 2.6부터 torch.load의 weights_only 기본값이 True로 바뀌어, 직접 학습한
-        # 체크포인트도 안전 검사에 걸릴 수 있다. 이 파일은 우리가 만든 신뢰 가능한 체크포인트다.
         ckpt = torch.load(data_dir / "best_model_fp32.pth", map_location="cpu", weights_only=False)
         self.model.load_state_dict(ckpt["model"], strict=True)
         self.model.eval()
@@ -86,7 +83,7 @@ class StyleModel:
 
     @torch.no_grad()
     def predict_top1(self, img: Image.Image) -> dict:
-        """pipeline.py의 입력 포맷(plan §3)과 동일한 {"style":..., "prob":...} 딕셔너리를 반환한다."""
+        """{"style": ..., "prob": ...} 딕셔너리를 반환함."""
         x = self.preprocess(img).unsqueeze(0).to(self.device)
         logit = self.model(x)
         if self.use_flip:
@@ -124,7 +121,7 @@ def run_on_dir(model: StyleModel, in_dir: Path, out_dir: Path):
 
 
 def visualize(in_dir: Path, results: list):
-    """예시 이미지와 top-1 결과를 격자로 보여준다 (plan 요청: 결과를 시각적으로 확인)."""
+    """예시 이미지와 top-1 결과를 격자로 보여줌."""
     ok = [r for r in results if "error" not in r]
     if not ok:
         print("시각화할 결과가 없습니다.")

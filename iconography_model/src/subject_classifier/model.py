@@ -1,15 +1,13 @@
 import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch보다 먼저 실행해야 한다.
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
 
 import torch
 import torch.nn as nn
 
 
 class SubjectClassifierMLP(nn.Module):
-    """plan §6.2: image embedding(768) + style one-hot*prob + uncertain flag(1) + 객체 max score(70) -> 72 subject sigmoid.
-
-    Head: MLP hidden 512, dropout 0.3. 출력은 logits(sigmoid는 loss/inference에서 적용).
-    """
+    """image embedding(768) + style one-hot*prob(20) + uncertain flag(1) + 객체 max score(70)
+    -> 72개 subject logits. 2-layer MLP(hidden 512, dropout 0.3). sigmoid는 loss/inference에서 적용함."""
 
     def __init__(self, image_embed_dim=768, num_style_classes=20, num_object_classes=70,
                  num_subjects=72, hidden_dim=512, dropout=0.3):
@@ -32,7 +30,7 @@ class SubjectClassifierMLP(nn.Module):
 
     @staticmethod
     def build_input(image_embedding, style_onehot_prob, uncertain_flag, object_scores):
-        """네 조각을 plan §6.2 순서([image;style;uncertain;object])로 이어 붙인다. 모두 1-D 텐서."""
+        """[image; style; uncertain; object] 순서로 이어붙임. 모두 1-D 텐서."""
         return torch.cat([image_embedding, style_onehot_prob, uncertain_flag, object_scores], dim=-1)
 
 

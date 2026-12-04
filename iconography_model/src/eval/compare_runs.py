@@ -1,8 +1,4 @@
-"""2026-12 모델 개선 전/후 성능을 기록하기 위한 비교 도구.
-
-evaluate.py --tag baseline 로 개선 전, --tag v2 로 개선 후를 각각 돌리면
-runs/eval/eval_<tag>_<run_id>.json이 생긴다. 이 둘을 넘기면 지표별 delta를
-터미널에 출력하고 markdown 표로 저장한다.
+"""evaluate.py 결과 두 개(개선 전/후)를 비교함.
 
 실행: python3 src/eval/compare_runs.py --before runs/eval/eval_baseline_*.json --after runs/eval/eval_v2_*.json
 """
@@ -60,7 +56,6 @@ def compare(before_path: Path, after_path: Path):
         d = _delta(b, a) if isinstance(b, float) or isinstance(a, float) else "-"
         rows.append((f"abstention.{metric}", _fmt(b), _fmt(a), d))
 
-    # F1 derived (precision/recall로부터) — abstention 단일 수치로 개선 여부를 빠르게 보기 위함
     def f1(p, r):
         if p is None or r is None or (p + r) == 0:
             return None

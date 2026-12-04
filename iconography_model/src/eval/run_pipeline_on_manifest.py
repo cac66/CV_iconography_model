@@ -1,20 +1,15 @@
 import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch보다 먼저 실행해야 한다.
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
 
-"""E1_iconart/E3_semart/E6_abstention처럼 'path' 컬럼이 있는 manifest 전체에 전체 파이프라인
-(IconographyPipeline.run)을 돌려서 이미지별 결과를 CSV로 남긴다.
-
-지난 보고서(2026-12-03)에서 수동으로 캡처했던 "boxes=N, style=X(p), top1_subject=Y(p), abstain=Z"
-형태의 샘플 대조를 재현/누적하기 위한 것 — 개선 전/후 같은 manifest에 각각 돌려서 --tag로 구분해
-저장해두면, subject 예측이 어떻게 달라졌는지(virgin_mary/paul 과잉 쏠림이 줄었는지 등) 이미지
-단위로 직접 비교할 수 있다. evaluate.py의 집계 지표(mAP/precision/recall)와는 상호 보완적이다.
+"""'path' 컬럼이 있는 manifest(E1_iconart/E3_semart/E6_abstention 등) 전체에 전체
+파이프라인(IconographyPipeline.run)을 돌려서 이미지별 결과를 CSV로 남긴다.
 
 실행 예:
   python3 src/eval/run_pipeline_on_manifest.py \
       --manifest ~/cv_art_data/iconography_data/E3_semart/manifest.csv \
       --data_root ~/cv_art_data/iconography_data \
-      --tag v2_dino_verify \
-      --out runs/eval/per_image_E3_semart_v2_dino_verify.csv
+      --tag v2 \
+      --out runs/eval/per_image_E3_semart_v2.csv
 """
 
 import argparse
@@ -23,7 +18,6 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/
-# style_model/ 경로는 pipeline.py가 자기 자신의 위치 기준으로 알아서 sys.path에 추가한다.
 
 import pandas as pd
 from PIL import Image
@@ -87,7 +81,7 @@ def main():
     ap = argparse.ArgumentParser(description="manifest 전체에 파이프라인을 돌려 이미지별 결과를 CSV로 저장")
     ap.add_argument("--manifest", type=Path, required=True)
     ap.add_argument("--data_root", type=Path, default=DATA_ROOT)
-    ap.add_argument("--tag", required=True, help="예: baseline, v2_dino_verify — 개선 전/후 구분용")
+    ap.add_argument("--tag", required=True)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     run(args.manifest, args.data_root, args.tag, args.out)

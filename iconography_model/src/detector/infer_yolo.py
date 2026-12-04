@@ -1,5 +1,5 @@
 import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch/ultralytics보다 먼저 실행해야 한다.
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
 
 import argparse
 import sys
@@ -14,7 +14,7 @@ from ultralytics import YOLO
 
 from config import DETECTOR_WEIGHTS, YOLO_SCORE_THRESHOLD
 
-DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"  # CUDA_VISIBLE_DEVICES=3 가 이미 물리 GPU 3으로 제한함
+DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 
 
 class YoloDetector:
@@ -37,7 +37,7 @@ class YoloDetector:
         return boxes
 
     def class_score_vector(self, boxes, class_list):
-        """plan §6.2: classifier 입력에 들어가는 70-d '객체 max score' 벡터."""
+        """subject classifier 입력용 70차원 '클래스별 최대 score' 벡터를 만듦."""
         vec = [0.0] * len(class_list)
         idx = {c: i for i, c in enumerate(class_list)}
         for b in boxes:

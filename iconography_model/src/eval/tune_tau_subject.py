@@ -1,23 +1,13 @@
 import os
 
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch보다 먼저 실행해야 한다.
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # GPU 3번으로 고정함
 
-"""tau_subject(abstention 기준값) 재탐색 — 모델 재학습 없이 threshold만 바꿔서 성능을 개선할 수 있는지 확인한다.
+"""tau_subject(abstention 기준값) 재탐색.
 
-배경(progress_report.md §5.3): 지금 체크포인트에 저장된 tau_subject=0.65는 train.py의
-best_threshold()가 "72개 subject에 대한 multi-label macro-F1"을 최대화하도록 고른 값이다.
-하지만 실제로 쓰이는 건 그 값과는 다른 결정 — "top1 score < tau면 abstain(주제 없음)" —이고,
-이 결정의 품질(precision/recall)은 E6_abstention 평가에서만 따로 측정된다
-(precision=0.376, recall=0.911 — FP 818, FN 48). 즉 tau가 "주제 분류 성능"에는 최적이지만
-"abstain 여부 판단"에는 최적이 아닐 수 있다 — 그래서 이 스크립트는 같은 체크포인트로
-tau만 바꿔가며 abstain 결정의 precision/recall/F1이 어떻게 바뀌는지 직접 보여준다.
-
-ground truth로는 T2_iconclass val을 쓴다 — T2는 "진짜로 주제가 없는" negative 샘플(풍경/초상/
-정물)을 실제로 포함하는 유일한 학습용 데이터라, "이 이미지는 주제가 있어야 하는가"를 label_mask
-없이 그대로 판정할 수 있다(T3/ArtDL은 10개 saint만 보는 masked label이라 "전부 0"이 "진짜 주제
-없음"을 뜻하지 않는다 — 그래서 여기서는 제외한다). E6_abstention(최종 평가셋)은 건드리지 않고,
-맨 마지막에 고른 tau 하나만 거기 적용해서 실제 개선 여부를 확인하는 식으로 쓰면 된다
-(E6로 직접 tau를 고르면 평가셋에 끼워맞추는 것이 되어 보고된 개선이 과장될 수 있다).
+체크포인트는 그대로 두고, 같은 모델로 tau만 바꿔가며 abstain 결정의 precision/recall/F1이
+어떻게 바뀌는지 직접 계산함. ground truth로는 T2_iconclass val을 씀 — 진짜로 주제가 없는
+negative 샘플(풍경/초상/정물)을 포함하는 유일한 데이터라 label_mask 없이 그대로 판정 가능함
+(T3/ArtDL은 10개 saint만 보는 masked label이라 제외함).
 
 실행 예:
   python3 src/eval/tune_tau_subject.py \
@@ -57,8 +47,6 @@ def run_inference(ckpt_path, val_manifest, embeddings_dir, object_scores_dir):
     model.load_state_dict(ckpt["model"])
     model.eval()
 
-    # artdl_subject_ids를 안 주면 모든 행의 mask가 전부 1이 된다(dataset.py) — T2처럼
-    # "진짜 전체 72개 중 전부 0"을 그대로 믿을 수 있는 데이터에만 이 스크립트를 쓰는 전제와 맞다.
     ds = SubjectDataset(val_manifest, embeddings_dir, object_scores_dir, subject_ids, style_classes)
     loader = DataLoader(ds, batch_size=256, shuffle=False, num_workers=4)
 
@@ -75,7 +63,7 @@ def run_inference(ckpt_path, val_manifest, embeddings_dir, object_scores_dir):
 def sweep(probs, targets, grid):
     """각 tau에서: (a) abstain 결정 precision/recall/F1  (b) 참고용 multi-label macro-F1."""
     top1 = probs.max(axis=1)
-    true_abstain = targets.sum(axis=1) == 0  # T2에서는 "72개 다 0" = 진짜로 주제 없는 이미지
+    true_abstain = targets.sum(axis=1) == 0
 
     rows = []
     for tau in grid:
@@ -139,8 +127,7 @@ def main():
     print(f"[참고] multi-label macro-F1 최대(=train.py가 고르는 기준): tau={best_multilabel['tau']} "
           f"(multilabel_macro_f1={best_multilabel['multilabel_macro_f1']:.3f})")
     print("다음 단계: 위에서 고른 tau를 체크포인트의 tau_subject에 덮어써서 "
-          "src/eval/evaluate.py의 E6_abstention 결과가 실제로 좋아지는지 한 번만 확인할 것 "
-          "(E6로 직접 tau를 고르면 안 됨 — 평가셋에 끼워맞추는 셈이 된다).")
+          "src/eval/evaluate.py의 E6_abstention 결과가 실제로 좋아지는지 확인할 것.")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_path = OUT_DIR / "tau_subject_sweep.json"
