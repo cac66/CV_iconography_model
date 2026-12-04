@@ -97,6 +97,7 @@ def main():
     log_priors = np.array(
         [np.log(priors.get(s, eps) + eps) for s in pl.classifier.subject_ids], dtype=np.float32
     )
+    log_priors = log_priors - log_priors.mean()  # 중심화 (infer.py와 동일 — 평균 효과 0으로 맞춤)
 
     rows = []
     for name, verify, tau in COMBOS:

@@ -40,12 +40,20 @@ class SubjectClassifierInfer:
         # 2026-12: logit adjustment (longtail 보정, 재학습 불필요) — subject_priors.json이 있고
         # tau>0일 때만 켠다. compute_subject_priors.py로 미리 만들어둬야 한다(없으면 조용히 비활성화
         # — 기존 체크포인트/환경에서도 에러 없이 그대로 동작하게).
+        #
+        # v1(센터링 없음)은 E6 abstention에서 recall이 0.72->0.50로 무너지는 회귀를 냈다: log(prior)가
+        # 항상 <=0이라 `-tau*log(prior)`가 항상 0 이상이고, 그래서 72개 클래스 전체 logit을 고르게
+        # 끌어올려 tau_subject(0.45) 밑으로 안 떨어지는 경우가 줄어 기권을 거의 안 하게 돼버렸다
+        # (의도한 "흔한 라벨 상대적 억제"가 아니라 "전반적 확신도 증가"로 작동함). 72개 클래스 평균을
+        # 빼서 중심화하면 평균 효과가 0이 되어 상대적 재랭킹(흔한 subject 감점/희귀 subject 가점)만
+        # 남고, 전체 기권율을 체계적으로 밀어올리거나 내리지 않는다.
         self.logit_adj_bias = None
         if logit_adj_tau and Path(subject_priors_json).exists():
             priors = json.loads(Path(subject_priors_json).read_text(encoding="utf-8"))
             eps = 1e-6
             log_priors = np.array([np.log(priors.get(s, eps) + eps) for s in self.subject_ids], dtype=np.float32)
-            self.logit_adj_bias = torch.from_numpy(logit_adj_tau * log_priors).to(DEVICE)
+            log_priors_centered = log_priors - log_priors.mean()
+            self.logit_adj_bias = torch.from_numpy(logit_adj_tau * log_priors_centered).to(DEVICE)
 
         self.model = SubjectClassifierMLP(
             num_style_classes=len(self.style_classes), num_subjects=len(self.subject_ids)
