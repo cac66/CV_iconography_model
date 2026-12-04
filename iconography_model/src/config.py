@@ -69,6 +69,11 @@ DEDUP_IOU_THRESHOLD = 0.5       # YOLO/DINO가 같은 물체를 중복 탐지했
 
 NEGATIVE_ICONCLASS_PREFIXES = ("25H", "61B", "41E")  # 풍경/초상/정물 (plan §4.T2)
 
+# 2026-12: DINO 검증 패스 on/off (진단용). E6 abstention에서 fp가 급증하는 회귀가 관찰돼
+# (precision 0.855 -> 0.61~0.68), 검증이 멀쩡한 top1~3도 과도하게 기각하는지 분리 확인하기 위함.
+# False로 두면 pipeline.py가 검증을 건너뛰고 분류기의 top1을 그대로 쓴다(2026-12 이전 동작).
+ENABLE_DINO_VERIFICATION = True
+
 # 2026-12 모델 개선: subject classifier 추론 시 logit adjustment (Menon et al., 2021 longtail 보정).
 # logit_adjusted = logit - LOGIT_ADJ_TAU * log(prior_c)  (prior_c: 학습 데이터에서 subject c의 양성 빈도)
 # 흔한 라벨(virgin_mary/paul/adoration_magi 등)이 애매한 장면까지 과점유하는 현상을 재학습 없이 완화한다.
