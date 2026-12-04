@@ -71,14 +71,20 @@ class ClipZeroShot:
 
     @torch.no_grad()
     def _embed_text(self, prompts):
+        # get_text_features()에 기대지 않는다 — embed.py(SigLIP)에서와 같은 이유로, 이 transformers
+        # 버전에서는 편의 메서드가 pooling/projection 안 된 raw output을 돌려줘서 사고가 났다(똑같은
+        # BaseModelOutputWithPooling이 그대로 반환됨). text_model의 pooler_output을 직접 꺼내
+        # text_projection을 명시적으로 적용한다(CLIPModel.get_text_features 내부 구현과 동일한 과정).
         inputs = self.processor(text=prompts, return_tensors="pt", padding=True, truncation=True).to(DEVICE)
-        feat = self.model.get_text_features(**inputs)
+        pooled = self.model.text_model(**inputs).pooler_output
+        feat = self.model.text_projection(pooled)
         return feat / feat.norm(dim=-1, keepdim=True)
 
     @torch.no_grad()
     def _embed_image(self, image: Image.Image):
         inputs = self.processor(images=image.convert("RGB"), return_tensors="pt").to(DEVICE)
-        feat = self.model.get_image_features(**inputs)
+        pooled = self.model.vision_model(pixel_values=inputs["pixel_values"]).pooler_output
+        feat = self.model.visual_projection(pooled)
         return feat / feat.norm(dim=-1, keepdim=True)
 
     @torch.no_grad()
