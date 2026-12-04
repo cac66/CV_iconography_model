@@ -17,6 +17,7 @@ from config import (
     DEART_CLASSES_JSON, DETECTOR_WEIGHTS, CLASSIFIER_CKPT,
     AUX_PROMPT_CHUNK_SIZE, AUX_VERIFY_BOX_THRESHOLD, MAX_DISPLAYED_OBJECTS,
     ICONOGRAPHIC_DISPLAY_BONUS, DEDUP_IOU_THRESHOLD, TAU_STYLE, NON_ICONOGRAPHIC_STYLES,
+    ENABLE_DINO_VERIFICATION,
 )
 from dictionary import get_dictionary
 from detector.infer_yolo import YoloDetector, draw_boxes
@@ -198,24 +199,32 @@ class IconographyPipeline:
                 object_score_vector=object_score_vector,
             )
             if not subject_result["abstain"]:
-                # 검증 패스: top1 -> top2 -> top3 순서로, 정의된 식별 단서가 하나라도 확인되는
-                # 첫 candidate를 채택한다. 셋 다 기각되면 abstain으로 전환한다 (E6 재현율 보정).
-                accepted, accepted_verify_boxes = None, []
-                for cand in subject_result["top3"]:
-                    code = self.dictionary.subject_code_for_id(cand["subject_id"])
-                    verified, vb = self._verify_subject(image, cand["subject_id"], code, yolo_boxes)
-                    if verified is not False:  # True(확인됨) 또는 None(검증 불가 단서 없음) -> 수용
-                        accepted, accepted_verify_boxes = cand, vb
-                        break
-                if accepted is None:
-                    subject_result = {**subject_result, "abstain": True}
+                if ENABLE_DINO_VERIFICATION:
+                    # 검증 패스: top1 -> top2 -> top3 순서로, 정의된 식별 단서가 하나라도 확인되는
+                    # 첫 candidate를 채택한다. 셋 다 기각되면 abstain으로 전환한다 (E6 재현율 보정 시도
+                    # — 단, 2026-12 평가에서 fp 급증 회귀가 발견돼 ENABLE_DINO_VERIFICATION으로
+                    # on/off 가능하게 해둠. 원인 분리 전까지는 기본 False 권장).
+                    accepted, accepted_verify_boxes = None, []
+                    for cand in subject_result["top3"]:
+                        code = self.dictionary.subject_code_for_id(cand["subject_id"])
+                        verified, vb = self._verify_subject(image, cand["subject_id"], code, yolo_boxes)
+                        if verified is not False:  # True(확인됨) 또는 None(검증 불가 단서 없음) -> 수용
+                            accepted, accepted_verify_boxes = cand, vb
+                            break
+                    if accepted is None:
+                        subject_result = {**subject_result, "abstain": True}
+                    else:
+                        if accepted["subject_id"] != subject_result["top1"]["subject_id"]:
+                            subject_result = {**subject_result, "top1": accepted}
+                        predicted_subject_id = accepted["subject_id"]
+                        predicted_subject_code = self.dictionary.subject_code_for_id(predicted_subject_id)
+                        caption_mode = "STYLE_AND_ICONOGRAPHY"
+                        verify_boxes = accepted_verify_boxes
                 else:
-                    if accepted["subject_id"] != subject_result["top1"]["subject_id"]:
-                        subject_result = {**subject_result, "top1": accepted}
-                    predicted_subject_id = accepted["subject_id"]
+                    # 검증 끔 — 분류기 top1을 그대로 쓴다 (2026-12 이전 동작)
+                    predicted_subject_id = subject_result["top1"]["subject_id"]
                     predicted_subject_code = self.dictionary.subject_code_for_id(predicted_subject_id)
                     caption_mode = "STYLE_AND_ICONOGRAPHY"
-                    verify_boxes = accepted_verify_boxes
 
         # 주제를 찾지 못한 경우(abstain) — 풍경화/초상화/정물화 등 애초에 도상학적 단서를
         # 해석할 대상이 없으므로, 객체 탐지/사전 조회 없이 Style(+주제 없음)만 보여준다.
