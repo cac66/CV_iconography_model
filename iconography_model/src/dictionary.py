@@ -13,8 +13,15 @@ def _split_semicolon(cell):
     return [c.strip() for c in str(cell).split(";") if c.strip()]
 
 
+def normalize_object_key(key: str) -> str:
+    """object key 비교용 정규화. 사전(xlsx)은 'crown_of_thorns'처럼 언더스코어를 쓰고 YOLO
+    클래스 이름은 'crown of thorns'처럼 스페이스를 쓰는 등 표기가 섞여 있어서, 언더스코어를
+    스페이스로 통일하고 대소문자/앞뒤 공백도 무시하도록 정규화함."""
+    return str(key).strip().lower().replace("_", " ")
+
+
 class ArtInsightDictionary:
-    """도상학 사전(xlsx)과 mappings/*를 묶어서 조회하는 단일 진입점. 모든 조회는 정확 일치로 처리함."""
+    """도상학 사전(xlsx)과 mappings/*를 묶어서 조회하는 단일 진입점. object key는 정규화 후 비교함."""
 
     def __init__(self, xlsx_path=DICTIONARY_XLSX, mappings_dir=MAPPINGS_DIR):
         self.icon_df = pd.read_excel(xlsx_path, sheet_name="Iconography_Dictionary")
@@ -30,8 +37,10 @@ class ArtInsightDictionary:
 
         self._icon_by_key = {}
         for _, row in self.icon_df.iterrows():
-            key = str(row["Object key"]).strip()
+            key = normalize_object_key(row["Object key"])
             self._icon_by_key.setdefault(key, []).append(row)
+
+        self._c2d_key_norm = self.c2d["object_key"].apply(normalize_object_key)
 
         self._subject_by_code = {
             str(row["Iconclass code"]).strip(): row for _, row in self.subject_df.iterrows()
@@ -46,14 +55,14 @@ class ArtInsightDictionary:
         row = self.lookup_subject(iconclass_code)
         if row is None:
             return []
-        return _split_semicolon(row.get("Visual cues (DEArt classes)"))
+        return [normalize_object_key(c) for c in _split_semicolon(row.get("Visual cues (DEArt classes)"))]
 
     def subject_code_for_id(self, subject_id: str):
         return self._subject_id_to_code.get(subject_id)
 
     # ---- Iconography_Dictionary ----
     def is_strong_symbol(self, object_key: str) -> bool:
-        rows = self._icon_by_key.get(object_key, [])
+        rows = self._icon_by_key.get(normalize_object_key(object_key), [])
         return any(r.get("Output category") in STRONG_SYMBOL_CATEGORIES for r in rows)
 
     def lookup_object(self, object_key: str, subject_iconclass_code=None, style=None):
@@ -62,7 +71,7 @@ class ArtInsightDictionary:
         2. Period / Movement가 style과 맞는 행
         3. 둘 다 없으면 None(호출부에서 이름만 표시)
         """
-        rows = self._icon_by_key.get(object_key, [])
+        rows = self._icon_by_key.get(normalize_object_key(object_key), [])
         if not rows:
             return None
 
@@ -93,7 +102,7 @@ class ArtInsightDictionary:
 
     # ---- C2d: 보조 객체 -> iconclass 코드 ----
     def auxiliary_object_code(self, object_key: str):
-        hit = self.c2d[self.c2d["object_key"] == object_key]
+        hit = self.c2d[self._c2d_key_norm == normalize_object_key(object_key)]
         if hit.empty:
             return None
         return hit.iloc[0]["iconclass_code"]
