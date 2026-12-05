@@ -81,7 +81,8 @@ class IconographyPipeline:
         return kept
 
     def _select_displayed_objects(self, yolo_boxes, aux_boxes, verify_boxes, predicted_subject_code):
-        """YOLO/검증/보조탐지 결과를 통합해 top-N으로 순위를 매겨 표시 객체를 고름."""
+        """YOLO/검증/보조탐지 결과를 통합해 top-N으로 순위를 매겨 표시 객체를 고름.
+        사전에 등록된 상징(qualifies)은 순위에서 가중치만 받고, 탐지된 객체는 전부 박스로 보여줌."""
         visual_cues = set(self.dictionary.visual_cues_for_subject(predicted_subject_code)) if predicted_subject_code else set()
 
         candidates = []
@@ -97,20 +98,10 @@ class IconographyPipeline:
         candidates = self._dedup_boxes(candidates)
 
         def ranked_score(b):
-            bonus = ICONOGRAPHIC_DISPLAY_BONUS if b["source"] in ("yolo", "dino_verify") else 0.0
+            bonus = ICONOGRAPHIC_DISPLAY_BONUS if b["qualifies"] else 0.0
             return b["score"] + bonus
 
-        qualified = [b for b in candidates if b["qualifies"]]
-        pool = qualified if qualified else candidates
-        pool = sorted(pool, key=lambda b: -ranked_score(b))[:MAX_DISPLAYED_OBJECTS]
-
-        shown = []
-        for b in pool:
-            entry = dict(b)
-            if not qualified:
-                entry["name_only"] = True
-            shown.append(entry)
-        return shown
+        return sorted(candidates, key=lambda b: -ranked_score(b))[:MAX_DISPLAYED_OBJECTS]
 
     def _subject_prompts(self, subject_id):
         prompt_str = self.dictionary.subject_prompt(subject_id)
@@ -210,8 +201,6 @@ class IconographyPipeline:
 
             for i, b in enumerate(displayed, start=1):
                 entry = {"index": i, "name": b["class"], "score": b["score"], "bbox": b["bbox"]}
-                if b.get("name_only"):
-                    entry["name_only"] = True
                 row = self.dictionary.lookup_object(b["class"], predicted_subject_code, style_label)
                 if row is not None:
                     entry["meaning"] = row.get("Possible meaning / context")
@@ -239,8 +228,7 @@ def visualize(image: Image.Image, result: dict, out_path: Path):
     """왼쪽 bbox 이미지 / 오른쪽 Style·Subject·객체 패널 형식으로 결과를 그림."""
     fig, (ax_img, ax_text) = plt.subplots(1, 2, figsize=(12, 6), gridspec_kw={"width_ratios": [1.2, 1]})
 
-    boxed = [o for o in result["objects"] if not o.get("name_only")]
-    vis = draw_boxes(image, [{"class": o["name"], "score": o["score"], "bbox": o["bbox"]} for o in boxed])
+    vis = draw_boxes(image, [{"class": o["name"], "score": o["score"], "bbox": o["bbox"]} for o in result["objects"]])
     ax_img.imshow(vis); ax_img.axis("off")
 
     lines = [f"Style: {result['style']['label']} ({result['style']['prob']:.2f})", ""]
@@ -261,8 +249,7 @@ def visualize(image: Image.Image, result: dict, out_path: Path):
     lines.append("")
     lines.append("Objects:")
     for o in result["objects"]:
-        tag = f"{o['index']}. {o['name']}" if not o.get("name_only") else f"- {o['name']} (name only)"
-        lines.append(tag)
+        lines.append(f"{o['index']}. {o['name']}")
         if o.get("meaning"):
             lines.append(f"    {o['meaning'][:120]}")
 

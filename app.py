@@ -50,17 +50,13 @@ def analyze(image: Image.Image, min_score: float):
     result = _get_model().run(image)
 
     shown = [o for o in result["objects"] if o["score"] >= min_score]
-    boxed = [o for o in shown if not o.get("name_only")]
-    name_only = [o for o in shown if o.get("name_only")]
-    annotations = [(_as_box(o["bbox"]), f"{o['index']}. {o['name']} ({o['score']:.2f})") for o in boxed]
+    annotations = [(_as_box(o["bbox"]), f"{o['index']}. {o['name']} ({o['score']:.2f})") for o in shown]
 
     summary = _style_subject_summary(result)
-    summary += f"\n\n### Detected objects\n{len(boxed)} shown as boxes (score >= {min_score:.2f}). Click a box for its description."
-    if name_only:
-        summary += "\n\nName only (no matching dictionary entry): " + ", ".join(o["name"] for o in name_only)
+    summary += f"\n\n### Detected objects\n{len(shown)} shown as boxes (score >= {min_score:.2f}). Click a box for its description."
 
     raw_json = json.dumps(result, ensure_ascii=False, indent=2, default=str)[:12000]
-    return (image, annotations), summary, boxed, "Click a box in the image to see its description.", raw_json
+    return (image, annotations), summary, shown, "Click a box in the image to see its description.", raw_json
 
 
 def _resolve_clicked_index(details, evt: gr.SelectData):
