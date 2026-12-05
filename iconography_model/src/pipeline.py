@@ -245,7 +245,7 @@ def visualize(image: Image.Image, result: dict, out_path: Path):
 
     lines = [f"Style: {result['style']['label']} ({result['style']['prob']:.2f})", ""]
     if result["subject"] is None:
-        lines.append("Subject classifier: 체크포인트 없음 (학습 전)")
+        lines.append("Subject classifier: checkpoint not found")
     elif result["caption_mode"] == "STYLE_ONLY":
         lines.append("No iconographic subject identified")
     else:
@@ -261,7 +261,7 @@ def visualize(image: Image.Image, result: dict, out_path: Path):
     lines.append("")
     lines.append("Objects:")
     for o in result["objects"]:
-        tag = f"{o['index']}. {o['name']}" if not o.get("name_only") else f"- {o['name']} (이름만)"
+        tag = f"{o['index']}. {o['name']}" if not o.get("name_only") else f"- {o['name']} (name only)"
         lines.append(tag)
         if o.get("meaning"):
             lines.append(f"    {o['meaning'][:120]}")
