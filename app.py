@@ -37,6 +37,12 @@ def _style_subject_summary(result: dict) -> str:
     return "\n".join(lines)
 
 
+def _as_box(bbox):
+    """AnnotatedImage는 int 좌표 튜플을 기대함 — pipeline.py는 float를 돌려주므로 반올림해서 맞춤."""
+    x1, y1, x2, y2 = bbox
+    return (int(round(x1)), int(round(y1)), int(round(x2)), int(round(y2)))
+
+
 def analyze(image: Image.Image, min_score: float):
     if image is None:
         raise gr.Error("Upload a painting first.")
@@ -46,7 +52,7 @@ def analyze(image: Image.Image, min_score: float):
     shown = [o for o in result["objects"] if o["score"] >= min_score]
     boxed = [o for o in shown if not o.get("name_only")]
     name_only = [o for o in shown if o.get("name_only")]
-    annotations = [(o["bbox"], f"{o['index']}. {o['name']} ({o['score']:.2f})") for o in boxed]
+    annotations = [(_as_box(o["bbox"]), f"{o['index']}. {o['name']} ({o['score']:.2f})") for o in boxed]
 
     summary = _style_subject_summary(result)
     summary += f"\n\n### Detected objects\n{len(boxed)} shown as boxes (score >= {min_score:.2f}). Click a box for its description."
