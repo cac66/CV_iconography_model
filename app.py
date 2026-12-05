@@ -63,12 +63,35 @@ def analyze(image: Image.Image, min_score: float):
     return (image, annotations), summary, boxed, "Click a box in the image to see its description.", raw_json
 
 
+def _resolve_clicked_index(details, evt: gr.SelectData):
+    """gradio 버전에 따라 evt.index/evt.value의 형태가 달라질 수 있어서, 여러 방식으로
+    클릭된 항목의 인덱스를 알아냄. 끝까지 못 찾으면 None을 돌려줌."""
+    if getattr(evt, "selected", True) is False:
+        return None
+
+    index = getattr(evt, "index", None)
+    if isinstance(index, (list, tuple)):
+        index = index[0] if index else None
+    if isinstance(index, int) and 0 <= index < len(details):
+        return index
+
+    value = getattr(evt, "value", None)
+    label = value.get("label") if isinstance(value, dict) else value
+    if isinstance(label, (list, tuple)) and len(label) > 1:
+        label = label[1]
+    if isinstance(label, str):
+        for i, d in enumerate(details):
+            if label == f"{d['index']}. {d['name']} ({d['score']:.2f})":
+                return i
+    return None
+
+
 def on_select(details, evt: gr.SelectData):
-    if not details or evt.index is None:
-        return "No object selected."
-    index = evt.index[0] if isinstance(evt.index, (list, tuple)) else evt.index
-    if not isinstance(index, int) or index < 0 or index >= len(details):
-        return "Could not identify the selected box."
+    if not details:
+        return "Click Analyze first."
+    index = _resolve_clicked_index(details, evt)
+    if index is None:
+        return "Could not identify the selected box -- try clicking directly on a box or its legend entry below the image."
     obj = details[index]
     text = f"### {obj['name']} ({obj['score']:.2f})\n\n"
     text += obj.get("meaning") or "No dictionary description for this object."

@@ -210,6 +210,8 @@ class IconographyPipeline:
 
             for i, b in enumerate(displayed, start=1):
                 entry = {"index": i, "name": b["class"], "score": b["score"], "bbox": b["bbox"]}
+                if b.get("name_only"):
+                    entry["name_only"] = True
                 row = self.dictionary.lookup_object(b["class"], predicted_subject_code, style_label)
                 if row is not None:
                     entry["meaning"] = row.get("Possible meaning / context")
