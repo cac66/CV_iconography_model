@@ -1,6 +1,3 @@
-import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정 (이 모듈은 torch를 직접 쓰지 않지만, 호출부 일관성을 위해 동일 규칙을 둔다)
-
 import json
 import re
 from functools import lru_cache
@@ -17,10 +14,7 @@ def _split_semicolon(cell):
 
 
 class ArtInsightDictionary:
-    """ArtInsight_iconography_dictionary_EN.xlsx + dataset/mappings/* 를 묶어서 조회하는 단일 진입점.
-
-    plan §6.3: 조회는 모두 정확 일치(exact match)로 한다. 자유 텍스트 매칭은 쓰지 않는다.
-    """
+    """도상학 사전(xlsx)과 mappings/*를 묶어서 조회하는 단일 진입점. 모든 조회는 정확 일치로 처리함."""
 
     def __init__(self, xlsx_path=DICTIONARY_XLSX, mappings_dir=MAPPINGS_DIR):
         self.icon_df = pd.read_excel(xlsx_path, sheet_name="Iconography_Dictionary")
@@ -34,7 +28,6 @@ class ArtInsightDictionary:
         with open(mappings_dir / "c3b_general_vocabulary.json", encoding="utf-8") as f:
             self.vocab = json.load(f)
 
-        # Object key(밑줄 -> 공백)로 정확 일치 조회하기 위한 인덱스
         self._icon_by_key = {}
         for _, row in self.icon_df.iterrows():
             key = str(row["Object key"]).strip()
@@ -47,7 +40,6 @@ class ArtInsightDictionary:
 
     # ---- Subject_Dictionary ----
     def lookup_subject(self, iconclass_code: str):
-        """정확 일치. 없으면 None."""
         return self._subject_by_code.get(str(iconclass_code).strip())
 
     def visual_cues_for_subject(self, iconclass_code: str):
@@ -65,12 +57,10 @@ class ArtInsightDictionary:
         return any(r.get("Output category") in STRONG_SYMBOL_CATEGORIES for r in rows)
 
     def lookup_object(self, object_key: str, subject_iconclass_code=None, style=None):
-        """plan §4 '설명 행 선택 규칙'.
-
-        같은 object_key에 행이 여러 개 있으면:
-          1. Linked Iconclass codes에 예측 subject 코드가 있는 행
-          2. Period / Movement가 style과 맞는 행
-          3. 둘 다 없으면 설명 없이 이름만(None 반환, 호출부에서 이름만 표시)
+        """같은 object_key에 행이 여러 개면 다음 순서로 하나를 고름:
+        1. Linked Iconclass codes에 예측 subject 코드가 있는 행
+        2. Period / Movement가 style과 맞는 행
+        3. 둘 다 없으면 None(호출부에서 이름만 표시)
         """
         rows = self._icon_by_key.get(object_key, [])
         if not rows:
@@ -95,9 +85,6 @@ class ArtInsightDictionary:
         if hit.empty:
             return None
         prompt = hit.iloc[0]["grounding_dino_prompt"]
-        # n_prompts=0인 subject(holy_family, fall_of_man, agnus_dei, leda_swan, centaurs)는
-        # 이 칸이 빈 칸이라 pandas가 NaN(float)으로 읽는다 — 호출부가 "문자열 아니면 없음"으로
-        # 다루므로 여기서 None으로 통일한다.
         return prompt if isinstance(prompt, str) else None
 
     def general_vocabulary_chunks(self, chunk_size=3):

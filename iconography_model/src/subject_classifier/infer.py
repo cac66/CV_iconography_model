@@ -1,6 +1,3 @@
-import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch보다 먼저 실행해야 한다.
-
 import argparse
 import json
 import sys
@@ -24,29 +21,16 @@ from subject_classifier.model import SubjectClassifierMLP
 class SubjectClassifierInfer:
     def __init__(self, ckpt_path=CLASSIFIER_CKPT, tau_style=TAU_STYLE, tau_subject_override=TAU_SUBJECT_OVERRIDE,
                  logit_adj_tau=LOGIT_ADJ_TAU, subject_priors_json=SUBJECT_PRIORS_JSON):
-        # PyTorch 2.6부터 torch.load의 weights_only 기본값이 True로 바뀌어, 텐서가 아닌
-        # 값(subject_ids 리스트, tau_subject 등)이 섞인 우리 체크포인트도 안전 검사에 걸릴 수
-        # 있다 — 우리가 직접 만든 신뢰 가능한 체크포인트라 명시적으로 끈다.
         ckpt = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
         self.subject_ids = ckpt["subject_ids"]
         self.style_classes = ckpt["style_classes"]
         self.style_index = {s: i for i, s in enumerate(self.style_classes)}
-        # tau_subject_override(config.TAU_SUBJECT_OVERRIDE)가 지정돼 있으면 체크포인트에 저장된
-        # 값 대신 이걸 쓴다 — tune_tau_subject.py로 재탐색한 abstain 결정 최적값을 재학습 없이
-        # 적용하기 위한 것.
+        # 체크포인트에 저장된 tau_subject 대신 override 값을 씀(재학습 없이 abstain 기준 조정)
         self.tau_subject = ckpt["tau_subject"] if tau_subject_override is None else tau_subject_override
         self.tau_style = tau_style
 
-        # 2026-12: logit adjustment (longtail 보정, 재학습 불필요) — subject_priors.json이 있고
-        # tau>0일 때만 켠다. compute_subject_priors.py로 미리 만들어둬야 한다(없으면 조용히 비활성화
-        # — 기존 체크포인트/환경에서도 에러 없이 그대로 동작하게).
-        #
-        # v1(센터링 없음)은 E6 abstention에서 recall이 0.72->0.50로 무너지는 회귀를 냈다: log(prior)가
-        # 항상 <=0이라 `-tau*log(prior)`가 항상 0 이상이고, 그래서 72개 클래스 전체 logit을 고르게
-        # 끌어올려 tau_subject(0.45) 밑으로 안 떨어지는 경우가 줄어 기권을 거의 안 하게 돼버렸다
-        # (의도한 "흔한 라벨 상대적 억제"가 아니라 "전반적 확신도 증가"로 작동함). 72개 클래스 평균을
-        # 빼서 중심화하면 평균 효과가 0이 되어 상대적 재랭킹(흔한 subject 감점/희귀 subject 가점)만
-        # 남고, 전체 기권율을 체계적으로 밀어올리거나 내리지 않는다.
+        # subject 빈도 기반 logit adjustment. subject_priors.json이 없거나 tau=0이면 비활성화됨.
+        # 클래스 평균을 뺀 중심화 버전을 써서, 상대적 재랭킹만 하고 전체 확신도 수준은 그대로 둠.
         self.logit_adj_bias = None
         if logit_adj_tau and Path(subject_priors_json).exists():
             priors = json.loads(Path(subject_priors_json).read_text(encoding="utf-8"))
@@ -83,7 +67,7 @@ class SubjectClassifierInfer:
         ]).astype(np.float32)
         logits = self.model(torch.from_numpy(x).unsqueeze(0).to(DEVICE))[0]
         if self.logit_adj_bias is not None:
-            logits = logits - self.logit_adj_bias  # 흔한 subject일수록 더 큰 벌점 (log-prior)
+            logits = logits - self.logit_adj_bias
         probs = torch.sigmoid(logits).cpu().numpy()
 
         order = np.argsort(-probs)
@@ -100,7 +84,7 @@ class SubjectClassifierInfer:
 def demo(image_path: Path, ckpt_path: Path):
     clf = SubjectClassifierInfer(ckpt_path)
     image = Image.open(image_path)
-    object_scores = np.zeros(70, dtype=np.float32)  # 데모: detector 미연결 시 0-vector
+    object_scores = np.zeros(70, dtype=np.float32)  # detector 미연결 시 0-vector
     result = clf.predict(image, style_top1="High Renaissance", style_prob=0.9, object_score_vector=object_scores)
 
     print("abstain:", result["abstain"])
@@ -127,7 +111,6 @@ if __name__ == "__main__":
     args = ap.parse_args()
 
     if not args.ckpt.exists():
-        print(f"[안내] 아직 학습된 분류기 체크포인트가 없습니다: {args.ckpt}")
-        print("먼저 train.py로 학습하거나 --ckpt로 다른 체크포인트를 지정하세요.")
+        print(f"[안내] 체크포인트가 없습니다: {args.ckpt}")
     else:
         demo(args.image, args.ckpt)

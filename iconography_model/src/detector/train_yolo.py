@@ -1,12 +1,10 @@
 import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch/ultralytics보다 먼저 실행해야 한다.
-
 import argparse
 import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/ (config.py 등)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/
 
 import torch
 from ultralytics import YOLO
@@ -15,27 +13,24 @@ import pandas as pd
 
 from config import DATA_ROOT, DEART_CLASSES_JSON, RUNS_DIR
 
-# plan §6.1: 주력 Detector는 Ultralytics YOLO11m을 DEArt 70-class로 fine-tune한다.
-# plan §7: 입력 640, batch 16 / epoch 100 (early stopping), AMP(fp16).
+# Ultralytics YOLO11m을 DEArt 70-class로 fine-tune함
 
 
 def ensure_labels_alias(deart_root: Path):
-    """ultralytics는 이미지 경로의 'images'를 'labels'로 바꿔서 라벨 파일을 찾는다. 그런데
-    02_label_dedup.ipynb는 라벨을 'labels_yolo/'에 저장하므로, 이름이 안 맞아 라벨을 하나도
-    못 찾고(에러 없이!) 전부 배경으로 학습되는 사고가 날 수 있다. 'labels' 심볼릭 링크를 만들어 맞춘다."""
+    """ultralytics는 이미지 경로의 'images'를 'labels'로 바꿔 라벨을 찾으므로, 실제 라벨
+    폴더명이 다르면 'labels' 심볼릭 링크를 만들어 이름을 맞춤."""
     labels_link = deart_root / "labels"
     labels_target = deart_root / "labels_yolo"
     if labels_link.exists() or labels_link.is_symlink():
         return
-    assert labels_target.exists(), f"{labels_target}가 없습니다 — 02_label_dedup.ipynb의 T1 YOLO txt 저장 셀을 먼저 돌리세요."
+    assert labels_target.exists(), f"{labels_target}가 없습니다."
     os.symlink(labels_target, labels_link, target_is_directory=True)
     print(f"라벨 폴더 이름 불일치 보정: {labels_link} -> {labels_target} (심볼릭 링크)")
 
 
 def build_split_lists(deart_root: Path, manifest_csv: Path, out_dir: Path):
-    """02_label_dedup.ipynb가 만드는 images/는 split별로 나뉘지 않은 flat 폴더다(라벨도 마찬가지).
-    ultralytics가 요구하는 images/train, images/val 같은 디렉토리 구조 대신, manifest.csv의 split
-    컬럼으로 이미지 절대경로 목록(txt)을 만들어 그걸로 split을 지정한다."""
+    """images/가 split별로 나뉘지 않은 flat 폴더이므로, manifest.csv의 split 컬럼으로
+    이미지 절대경로 목록(txt)을 만들어 train/val/test를 지정함."""
     df = pd.read_csv(manifest_csv)
     data_root = deart_root.parent
     split_txts = {}
@@ -50,11 +45,11 @@ def build_split_lists(deart_root: Path, manifest_csv: Path, out_dir: Path):
 
 
 def build_data_yaml(deart_root: Path, classes_json: Path, out_yaml: Path):
-    """02_label_dedup.ipynb가 만든 flat images/ + labels_yolo/ + manifest.csv(split 컬럼) 레이아웃을 가정한다."""
+    """flat images/ + labels_yolo/ + manifest.csv(split 컬럼) 레이아웃을 가정함."""
     ensure_labels_alias(deart_root)
     classes = json.loads(classes_json.read_text(encoding="utf-8"))
     manifest_csv = deart_root / "manifest.csv"
-    assert manifest_csv.exists(), f"{manifest_csv}가 없습니다 — 02_label_dedup.ipynb를 먼저 끝까지 돌리세요."
+    assert manifest_csv.exists(), f"{manifest_csv}가 없습니다."
     split_txts = build_split_lists(deart_root, manifest_csv, out_yaml.parent)
     lines = [
         f"path: {deart_root}",
@@ -69,7 +64,7 @@ def build_data_yaml(deart_root: Path, classes_json: Path, out_yaml: Path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="DEArt 70-class YOLO11m fine-tuning (plan §6.1, §7)")
+    ap = argparse.ArgumentParser(description="DEArt 70-class YOLO11m fine-tuning")
     ap.add_argument("--data_yaml", type=Path, default=None, help="미리 만든 data.yaml. 없으면 --deart_root로 자동 생성")
     ap.add_argument("--deart_root", type=Path, default=DATA_ROOT / "T1_deart")
     ap.add_argument("--classes_json", type=Path, default=DEART_CLASSES_JSON)
@@ -82,8 +77,8 @@ def main():
     ap.add_argument("--name", default="detector")
     args = ap.parse_args()
 
-    assert torch.cuda.is_available(), "GPU 3이 보이지 않습니다. CUDA_VISIBLE_DEVICES=3 설정과 서버 GPU 상태를 확인하세요."
-    print(f"학습 GPU: cuda:0 (물리 GPU 3, visible device 1개) — {torch.cuda.get_device_name(0)}")
+    assert torch.cuda.is_available(), "GPU가 보이지 않습니다."
+    print(f"학습 GPU: {torch.cuda.get_device_name(0)}")
 
     data_yaml = args.data_yaml
     if data_yaml is None:
@@ -92,12 +87,8 @@ def main():
         build_data_yaml(args.deart_root, args.classes_json, data_yaml)
         print(f"data.yaml 생성: {data_yaml}")
 
-    # 이전 실행이 중단된 run(project/name/weights/last.pt)이 있으면 그 체크포인트에서 이어서 학습한다.
-    # 단, ultralytics는 학습이 "정상적으로 끝나면" last.pt에서 optimizer/epoch 상태를 벗겨내
-    # (strip_optimizer) 가볍게 만든다 — 그래서 last.pt가 있다고 무조건 "중단됐다"고 보면 안 된다.
-    # 이미 완료된 run의 last.pt를 resume=True로 넘기면 ultralytics가 "resumable하지 않다"는
-    # 경고만 찍고 100 epoch를 처음부터 다시 돌려버리는 사고가 실제로 났다 — optimizer 상태가
-    # 남아있는지 직접 확인해서, 없으면(=이미 끝난 run) 재학습 자체를 건너뛴다.
+    # last.pt가 있어도 학습이 정상 종료된 경우 optimizer 상태가 없으므로, 그 여부로
+    # "중단된 학습"과 "완료된 학습"을 구분해 완료된 경우 재학습을 건너뜀.
     last_ckpt = args.project / args.name / "weights" / "last.pt"
     resume = False
     if last_ckpt.exists():
@@ -120,13 +111,13 @@ def main():
         epochs=args.epochs,
         batch=args.batch,
         imgsz=args.imgsz,
-        device=0,           # CUDA_VISIBLE_DEVICES=3 로 가렸으므로 프로세스 내부 index는 0 (실제 물리 GPU 3)
+        device=0,
         amp=True,
         patience=args.patience,
         project=str(args.project),
         name=args.name,
         exist_ok=True,
-        plots=True,          # 학습 곡선·confusion matrix 등을 runs/detector/에 시각 자료로 저장 (예시 이미지 확인용)
+        plots=True,
         resume=resume,
     )
 

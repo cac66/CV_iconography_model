@@ -1,6 +1,3 @@
-import os
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "3")  # 기본 GPU 3번 고정. 반드시 import torch보다 먼저 실행해야 한다.
-
 from pathlib import Path
 
 import numpy as np
@@ -8,26 +5,20 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset
 
-# plan §6.2 입력 벡터: [image embedding 768 ; style top-1 one-hot*prob 20 ; uncertain flag 1 ; 객체 max score 70]
-# plan §6.1: T3(ArtDL) 샘플은 label_mask='artdl10'으로, 10개 class에만 loss를 계산한다 (masked loss).
+# 입력 벡터: [image embedding 768 ; style top-1 one-hot*prob 20 ; uncertain flag 1 ; 객체 max score 70]
+# T3(ArtDL) 샘플은 label_mask='artdl10'으로 10개 class에만 loss를 계산함(masked loss)
 
 
 class SubjectDataset(Dataset):
     def __init__(self, manifest_csv, embeddings_dir, object_scores_dir,
                  subject_ids, style_classes, tau_style=0.35, artdl_subject_ids=None, ablate=None):
         """ablate: None(기본) | 'zero_embedding' | 'zero_objects' | 'zero_style'.
-        2026-12 개선 아이디어 ④ 진단용 ablation — SigLIP embedding(구도 숏컷 의심)과
-        object_score_vector(YOLO 증거) 중 어느 쪽이 top1/top3/mAP에 더 기여하는지 확인하기 위해,
-        입력 벡터의 해당 부분을 0으로 밀어 넣고 평가한다. 학습에는 쓰지 않는다(evaluate.py --ablate 전용)."""
+        입력 벡터의 해당 부분을 0으로 밀어 ablation 평가에 쓸 수 있게 함."""
         self.df = pd.read_csv(manifest_csv)
         self.ablate = ablate
         self.embeddings_dir = Path(embeddings_dir)
         self.object_scores_dir = Path(object_scores_dir)
 
-        # embed.py/precompute_object_scores.py는 원본 이미지가 없거나 깨진 행을 건너뛰고
-        # .npy를 안 만든다 — 그대로 두면 DataLoader가 FileNotFoundError로 죽으므로 미리 걸러낸다.
-        # 파일이 있어도 1차원 벡터가 아니면(예: 다른 작업에서 남은 쓰레기 .npy, 손상된 파일)
-        # np.concatenate가 ValueError로 죽으므로, 존재 여부뿐 아니라 실제로 1차원인지도 확인한다.
         def _valid_vector(path):
             try:
                 return np.load(path).ndim == 1
@@ -77,7 +68,7 @@ class SubjectDataset(Dataset):
         elif style_top1 in self.style_index:
             onehot[self.style_index[style_top1]] = float(style_prob)
         else:
-            uncertain = 1.0  # 22-class 밖 화풍 (plan §3)
+            uncertain = 1.0
         return onehot, np.array([uncertain], dtype=np.float32)
 
     def __getitem__(self, idx):
